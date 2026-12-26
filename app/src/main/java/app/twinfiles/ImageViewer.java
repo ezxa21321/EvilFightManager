@@ -1,14 +1,11 @@
 package app.twinfiles;
 
-import android.app.Dialog;
 import android.content.*;
 import android.graphics.*;
 import android.graphics.drawable.*;
 import android.net.Uri;
 import android.view.*;
 import android.widget.*;
-import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.*;
 import java.nio.file.*;
@@ -22,7 +19,7 @@ final class ImageViewer {
     private int index;
     private File shown;
     private final ImageView picture;
-    private final MaterialToolbar bar;
+    private androidx.appcompat.app.AlertDialog dialog;
 
     static boolean isImage(String name) {
         return name.toLowerCase(Locale.ROOT).matches(".*\\.(png|jpe?g|webp|gif|bmp|heic)");
@@ -33,13 +30,21 @@ final class ImageViewer {
         this.images = images;
         this.other = other;
         index = start;
-        Dialog dialog = new Dialog(a, R.style.App);
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setFitsSystemWindows(true);
-        bar = new MaterialToolbar(a);
-        bar.getMenu().add("Close").setOnMenuItemClickListener(i -> { dialog.dismiss(); return true; });
         picture = new ImageView(a);
+        picture.setAdjustViewBounds(true);
+        picture.setMinimumHeight(dp(200));
+        // only the bottom corners of the picture are rounded, as in the earlier viewer
+        picture.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline outline) {
+                if (picture.getDrawable() == null) return;
+                RectF r = new RectF(picture.getDrawable().getBounds());
+                picture.getImageMatrix().mapRect(r);
+                int radius = dp(18);
+                outline.setRoundRect((int) r.left, (int) r.top - radius, (int) r.right, (int) r.bottom, radius);
+            }
+        });
+        picture.setClipToOutline(true);
+        picture.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.invalidateOutline());
         GestureDetector swipes = new GestureDetector(a, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent e) { return true; }
             @Override public boolean onFling(MotionEvent from, MotionEvent to, float vx, float vy) {
@@ -49,29 +54,14 @@ final class ImageViewer {
             }
         });
         picture.setOnTouchListener((v, e) -> swipes.onTouchEvent(e));
-        LinearLayout buttons = new LinearLayout(a);
-        buttons.setGravity(Gravity.CENTER);
-        buttons.setPadding(16, 8, 16, 16);
-        button(buttons, "Crop", () -> { if (shown != null) Crop.open(a, shown, folder()); });
-        button(buttons, "Copy", this::copy);
-        box.addView(bar);
-        box.addView(picture, new LinearLayout.LayoutParams(-1, 0, 1));
-        box.addView(buttons);
-        dialog.setContentView(box);
-        dialog.getWindow().setWindowAnimations(android.R.style.Animation_InputMethod);
-        dialog.show();
+        dialog = new MaterialAlertDialogBuilder(a).setTitle(images.get(index).getName()).setView(picture)
+                .setNeutralButton("Crop", (d, w) -> { if (shown != null) Crop.open(a, shown, folder()); })
+                .setNegativeButton("Copy", (d, w) -> copy())
+                .setPositiveButton("Close", null).show();
         load(0);
     }
 
-    private void button(LinearLayout row, String text, Runnable action) {
-        MaterialButton button = new MaterialButton(a, null, com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
-        button.setText(text);
-        button.setPadding(48, 0, 48, 0);
-        button.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, -2, 1);
-        size.setMargins(12, 0, 12, 0);
-        row.addView(button, size);
-    }
+    private int dp(int value) { return Math.round(value * a.getResources().getDisplayMetrics().density); }
 
     private void step(int by) {
         int next = index + by;
@@ -90,8 +80,7 @@ final class ImageViewer {
     private void load(int direction) {
         int wanted = index;
         File f = images.get(wanted);
-        bar.setTitle(f.getName());
-        bar.setSubtitle((wanted + 1) + " / " + images.size());
+        dialog.setTitle(f.getName() + (images.size() > 1 ? "  (" + (wanted + 1) + "/" + images.size() + ")" : ""));
         shown = null;
         new Thread(() -> {
             try {
@@ -102,6 +91,7 @@ final class ImageViewer {
                     if (wanted != index) return;
                     shown = real;
                     picture.setImageDrawable(drawable);
+                    picture.invalidateOutline();
                     if (drawable instanceof Animatable) ((Animatable) drawable).start();
                     picture.setTranslationX(direction * picture.getWidth() / 3f);
                     picture.setAlpha(0f);

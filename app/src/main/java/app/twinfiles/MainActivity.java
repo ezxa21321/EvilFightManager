@@ -17,7 +17,7 @@ import java.util.*;
 public class MainActivity extends AppCompatActivity {
     private final Pane[] panes = new Pane[2];
     private MaterialToolbar bar;
-    private boolean busy, rootMode, showHidden;
+    private boolean busy, rootMode, showHidden, askedStorage;
     private int active;
     private Snow snow;
     private static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean blue", "Forest green", "Sakura pink", "Sunset orange"};
@@ -255,6 +255,7 @@ public class MainActivity extends AppCompatActivity {
         bar.getMenu().add("Terminal").setOnMenuItemClickListener(i -> terminal());
         bar.getMenu().add("Root on/off").setOnMenuItemClickListener(i -> toggleRoot());
         screen.addView(bar);
+        bar.setOnClickListener(v -> pathDialog());
         barSpace(prefs().getInt("barSpace", 6));
         LinearLayout row = new LinearLayout(this);
         rootMode = state != null && state.getBoolean("root");
@@ -372,11 +373,54 @@ public class MainActivity extends AppCompatActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (!Environment.isExternalStorageManager()) {
-            startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:" + getPackageName())));
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (!Environment.isExternalStorageManager())
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+        } else if (!askedStorage && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            // Android 10 has the classic storage permission instead
+            askedStorage = true;
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         }
         reload();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        reload();
+    }
+
+    /** Lets the user type any path for the active pane. */
+    private void pathDialog() {
+        EditText input = new EditText(this);
+        input.setSingleLine();
+        input.setText(panes[active].dir.getPath());
+        input.setSelectAllOnFocus(false);
+        input.setSelection(input.length());
+        new MaterialAlertDialogBuilder(this).setTitle("Go to path").setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Go", (d, w) -> openPath(input.getText().toString().trim())).show();
+    }
+
+    private void openPath(String text) {
+        if (!text.startsWith("/")) { toast("The path must start with /"); return; }
+        File target = new File(text);
+        boolean packed = !rootMode && Arc.find(target) != null;
+        if (rootMode) {
+            try {
+                String kind = su("if [ -d " + q(target) + " ]; then echo d; elif [ -e " + q(target) + " ]; then echo f; fi").trim();
+                if (kind.equals("d")) panes[active].go(target);
+                else if (kind.equals("f")) { panes[active].go(target.getParentFile()); open(target, panes[1 - active].dir); }
+                else toast("Path not found");
+            } catch (IOException e) { toast(e.getMessage()); }
+        } else if (target.isDirectory() || packed) {
+            // a folder, an archive, or a folder inside an archive
+            panes[active].go(target);
+        } else if (target.isFile()) {
+            panes[active].go(target.getParentFile());
+            open(target, panes[1 - active].dir);
+        } else toast("Path not found or no access");
     }
 
     void reload() { for (Pane p : panes) p.load(); }
