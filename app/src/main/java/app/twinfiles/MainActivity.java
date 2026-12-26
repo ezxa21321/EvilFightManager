@@ -26,8 +26,8 @@ public class MainActivity extends AppCompatActivity {
     private final Set<File> rootDirs = new HashSet<>();
 
     private class Pane {
-        File root = Environment.getExternalStorageDirectory();
-        File dir = root;
+        File root = new File("/");
+        File dir = Environment.getExternalStorageDirectory();
         final List<File> files = new ArrayList<>();
         final Deque<File> back = new ArrayDeque<>(), forward = new ArrayDeque<>();
         final BaseAdapter adapter = new BaseAdapter() {
@@ -90,6 +90,20 @@ public class MainActivity extends AppCompatActivity {
                     .setInterpolator(new android.view.animation.DecelerateInterpolator());
         }
 
+        /** Android hides the listing of "/" and /storage from apps, so show the entries that exist. */
+        void addKnown() {
+            String[] names = {};
+            if (dir.getPath().equals("/")) names = new String[]{"apex", "data", "dev", "etc", "mnt", "odm",
+                    "proc", "product", "sdcard", "storage", "system", "system_ext", "vendor"};
+            else if (dir.getPath().equals("/storage")) names = new String[]{"emulated", "self"};
+            else if (dir.getPath().equals("/storage/emulated")) names = new String[]{"0"};
+            for (String name : names) {
+                File f = new File(dir, name);
+                if (f.exists()) files.add(f);
+            }
+            if (names.length == 0) toast("No access to this folder without root");
+        }
+
         void load() {
             files.clear();
             File archive = rootMode ? null : Arc.find(dir);
@@ -118,6 +132,7 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 File[] found = dir.listFiles();
                 if (found != null) Collections.addAll(files, found);
+                else addKnown();
             }
             if (!showHidden) files.removeIf(f -> f.getName().startsWith("."));
             int sort = prefs().getInt("sort", 0);
@@ -252,7 +267,6 @@ public class MainActivity extends AppCompatActivity {
         }).setShowAsAction(2);
         bar.getMenu().add("Apps").setOnMenuItemClickListener(i -> { Apps.open(this, panes[0].dir, panes[1].dir); return true; });
         bar.getMenu().add("Settings").setOnMenuItemClickListener(i -> settings());
-        bar.getMenu().add("Terminal").setOnMenuItemClickListener(i -> terminal());
         bar.getMenu().add("Root on/off").setOnMenuItemClickListener(i -> toggleRoot());
         screen.addView(bar);
         bar.setOnClickListener(v -> pathDialog());
@@ -316,7 +330,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void handleOnBackPressed() {
                 Pane pane = panes[active];
                 if (!pane.back.isEmpty()) pane.step(pane.back, pane.forward);
-                else if (!pane.dir.equals(pane.root) && pane.dir.getParentFile() != null) {
+                else if (!pane.dir.equals(Environment.getExternalStorageDirectory()) && pane.dir.getParentFile() != null) {
                     pane.dir = pane.dir.getParentFile();
                     pane.load();
                     pane.animate(-1);
@@ -346,13 +360,15 @@ public class MainActivity extends AppCompatActivity {
             names.add(folder.isEmpty() ? "Internal storage" : folder);
             targets.add(new File(Environment.getExternalStorageDirectory(), folder));
         }
+        names.add("Root directory (/)");
+        targets.add(new File("/"));
         for (String path : prefs().getStringSet("pins", new HashSet<>())) {
             names.add("Pinned: " + new File(path).getName());
             targets.add(new File(path));
         }
         new MaterialAlertDialogBuilder(this).setTitle("Go to").setItems(names.toArray(new String[0]), (d, i) -> {
             File target = targets.get(i);
-            if (i < 5) panes[active].go(target);
+            if (i < 6) panes[active].go(target);
             else if (target.getParentFile().isDirectory() || rootMode) {
                 panes[active].go(target.getParentFile());
                 open(target, panes[1 - active].dir);
@@ -688,11 +704,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (IOException e) { toast(e.getMessage()); }
     }
 
-    private boolean terminal() {
-        Term.open(this, panes[active].dir, rootMode);
-        return true;
-    }
-
     static String exec(String command, File[] cwd, boolean asRoot) {
         try {
             String script = "cd " + q(cwd[0]) + " || exit 1\n" + command + "\necho; echo __CWD__$PWD";
@@ -797,7 +808,6 @@ public class MainActivity extends AppCompatActivity {
         }
         rootMode = !rootMode;
         for (Pane p : panes) {
-            p.root = rootMode ? new File("/") : Environment.getExternalStorageDirectory();
             p.dir = Environment.getExternalStorageDirectory();
             p.back.clear();
             p.forward.clear();
