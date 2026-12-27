@@ -66,7 +66,11 @@ public class MainActivity extends AppCompatActivity {
             animate(1);
         }
 
-        void up() { if (!dir.equals(root) && dir.getParentFile() != null) go(dir.getParentFile()); }
+        void up() {
+            // ".." at the very top leads back to internal storage
+            if (dir.equals(root) || dir.getParentFile() == null) go(Environment.getExternalStorageDirectory());
+            else go(dir.getParentFile());
+        }
 
         void step(Deque<File> from, Deque<File> to) {
             if (from.isEmpty()) return;
@@ -267,6 +271,10 @@ public class MainActivity extends AppCompatActivity {
         }).setShowAsAction(2);
         bar.getMenu().add("Apps").setOnMenuItemClickListener(i -> { Apps.open(this, panes[0].dir, panes[1].dir); return true; });
         bar.getMenu().add("Settings").setOnMenuItemClickListener(i -> settings());
+        bar.getMenu().add("Internal storage").setOnMenuItemClickListener(i -> {
+            panes[active].go(Environment.getExternalStorageDirectory());
+            return true;
+        });
         bar.getMenu().add("Root on/off").setOnMenuItemClickListener(i -> toggleRoot());
         screen.addView(bar);
         bar.setOnClickListener(v -> pathDialog());
@@ -442,8 +450,27 @@ public class MainActivity extends AppCompatActivity {
     void reload() { for (Pane p : panes) p.load(); }
 
     private void actions(File src, File otherDir) {
-        String[] items = {"Copy →", "Move →", "Rename", "Delete", "Compress →"};
-        new MaterialAlertDialogBuilder(this).setTitle(src.getName()).setItems(items, (d, which) -> {
+        List<String> items = new ArrayList<>(Arrays.asList("Copy →", "Move →", "Rename", "Delete", "Compress →"));
+        // archives keep the full menu, with their own actions after it
+        String kind = src.getName().toLowerCase(Locale.ROOT);
+        if (!rootMode && src.equals(Arc.find(src))) {
+            items.add("Extract →");
+            if (kind.matches(".*\\.(apk|apks|xapk)")) items.add("Install");
+            if (kind.endsWith(".apk")) items.add("Sign");
+        }
+        new MaterialAlertDialogBuilder(this).setTitle(src.getName()).setItems(items.toArray(new String[0]), (d, which) -> {
+            if (which >= 5) {
+                String choice = items.get(which);
+                if (choice.equals("Install")) install(src);
+                else if (choice.equals("Sign")) Tools.sign(this, src);
+                else run(() -> {
+                    File out = new File(otherDir, src.getName() + "_files");
+                    if (out.exists()) throw new IOException("Already exists: " + out.getName());
+                    Files.createDirectory(out.toPath());
+                    Arc.extract(src, "", out);
+                });
+                return;
+            }
             File target = new File(otherDir, src.getName());
             if (rootMode && which != 2 && which != 3) {
                 if (which == 4) toast("ZIP is not supported in root mode");
@@ -547,7 +574,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void xmlTools(File f) {
         new MaterialAlertDialogBuilder(this).setTitle(f.getName())
-                .setItems(new String[]{"Open as text", "Decompile", "String list"}, (d, w) -> {
+                .setItems(new String[]{"Open as text", "Decompile", "String list", "Tree view"}, (d, w) -> {
                     try {
                         if (w == 0) {
                             if (Axml.isBinary(Axml.read(f))) toast("Binary XML: use Decompile");
@@ -555,8 +582,54 @@ public class MainActivity extends AppCompatActivity {
                         }
                         if (w == 1) decompile(f);
                         if (w == 2) stringList(f);
+                        if (w == 3) treeView(f);
                     } catch (IOException e) { toast(e.getMessage()); }
                 }).show();
+    }
+
+    /** Elements of the XML as a tree; tapping a node folds or unfolds its children. */
+    private void treeView(File f) throws IOException {
+        byte[] data = Axml.read(f);
+        String body = Axml.isBinary(data) ? new Axml(data).xml : new String(data, java.nio.charset.StandardCharsets.UTF_8);
+        List<String> labels = new ArrayList<>();
+        List<Integer> depths = new ArrayList<>();
+        try {
+            org.xmlpull.v1.XmlPullParser x = android.util.Xml.newPullParser();
+            x.setInput(new StringReader(body));
+            for (int e = x.next(); e != org.xmlpull.v1.XmlPullParser.END_DOCUMENT; e = x.next()) {
+                if (e != org.xmlpull.v1.XmlPullParser.START_TAG) continue;
+                StringBuilder label = new StringBuilder(x.getName());
+                for (int i = 0; i < x.getAttributeCount(); i++)
+                    label.append("\n  ").append(x.getAttributeName(i)).append(" = ").append(x.getAttributeValue(i));
+                labels.add(label.toString());
+                depths.add(x.getDepth() - 1);
+            }
+        } catch (org.xmlpull.v1.XmlPullParserException e) { toast("Broken XML: " + e.getMessage()); return; }
+        Set<Integer> folded = new HashSet<>();
+        List<Integer> shown = new ArrayList<>();
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        Runnable refresh = () -> {
+            shown.clear();
+            adapter.clear();
+            int hidden = Integer.MAX_VALUE;
+            for (int i = 0; i < labels.size(); i++) {
+                if (depths.get(i) > hidden) continue;
+                hidden = folded.contains(i) ? depths.get(i) : Integer.MAX_VALUE;
+                boolean parent = i + 1 < labels.size() && depths.get(i + 1) > depths.get(i);
+                String mark = !parent ? "   " : folded.contains(i) ? "+  " : "-  ";
+                shown.add(i);
+                adapter.add("    ".repeat(depths.get(i)) + mark + labels.get(i).replace("\n", "\n" + "    ".repeat(depths.get(i) + 1)));
+            }
+        };
+        refresh.run();
+        ListView list = new ListView(this);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, v, pos, id) -> {
+            int node = shown.get(pos);
+            if (!folded.remove(node)) folded.add(node);
+            refresh.run();
+        });
+        new MaterialAlertDialogBuilder(this).setTitle(f.getName()).setView(list).setPositiveButton("Close", null).show();
     }
 
     private void decompile(File f) throws IOException {
@@ -905,27 +978,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void longPress(File f, File otherDir) {
         File archive = rootMode ? null : Arc.find(f);
-        if (archive == null) { actions(f, otherDir); return; }
-        List<String> items = new ArrayList<>();
-        items.add("Extract →");
-        boolean real = archive.equals(f);
-        String kind = f.getName().toLowerCase(Locale.ROOT);
-        if (real && kind.matches(".*\\.(apk|apks|xapk)")) items.add("Install");
-        if (real && kind.endsWith(".apk")) items.add("Sign");
-        if (real) items.add("More…");
-        new MaterialAlertDialogBuilder(this).setTitle(f.getName()).setItems(items.toArray(new String[0]), (d, w) -> {
-            String choice = items.get(w);
-            if (choice.equals("Install")) install(f);
-            else if (choice.equals("Sign")) Tools.sign(this, f);
-            else if (choice.equals("More…")) actions(f, otherDir);
-            else run(() -> {
-                File out = new File(otherDir, real ? f.getName() + "_files" : f.getName());
-                if (out.exists()) throw new IOException("Already exists: " + out.getName());
-                if (isDir(f) && !real) Files.createDirectory(out.toPath());
-                if (real) Files.createDirectory(out.toPath());
-                Arc.extract(archive, Arc.inner(archive, f), out);
-            });
-        }).show();
+        if (archive == null || archive.equals(f)) { actions(f, otherDir); return; }
+        // entries inside an archive are read-only
+        new MaterialAlertDialogBuilder(this).setTitle(f.getName())
+                .setItems(new String[]{"Extract →"}, (d, w) -> run(() -> {
+                    File out = new File(otherDir, f.getName());
+                    if (out.exists()) throw new IOException("Already exists: " + out.getName());
+                    if (isDir(f)) Files.createDirectory(out.toPath());
+                    Arc.extract(archive, Arc.inner(archive, f), out);
+                })).show();
     }
 
     private boolean newFolder(File parent) {
