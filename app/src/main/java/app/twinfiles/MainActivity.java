@@ -716,7 +716,8 @@ public class MainActivity extends AppCompatActivity {
                 "Request root access: " + (prefs().getBoolean("rootStart", false) ? "on" : "off"),
                 "Request shell access: " + (prefs().getBoolean("shellStart", false) ? "on" : "off"),
                 "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
-                "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off")};
+                "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
+                "Special thanks"};
         new MaterialAlertDialogBuilder(this).setTitle("Settings").setItems(items, (d, i) -> {
             android.content.SharedPreferences.Editor edit = prefs().edit();
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
@@ -741,6 +742,7 @@ public class MainActivity extends AppCompatActivity {
                     "If root access is not obtained at startup, the app will try to use Shizuku to get shell access. "
                             + "Restart the app after changing this option.");
             if (i == 9) { spaceDialog(); return; }
+            if (i == 11) { specialThanks(); return; }
             if (i == 10) {
                 boolean on = !prefs().getBoolean("snow", true);
                 prefs().edit().putBoolean("snow", on).apply();
@@ -824,6 +826,39 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(SeekBar view) { }
             @Override public void onStopTrackingTouch(SeekBar view) { }
         });
+    }
+
+    private void specialThanks() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(24), dp(8), dp(24), 0);
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(R.drawable.thanks_avatar);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        avatar.setClipToOutline(true);
+        box.addView(avatar, new LinearLayout.LayoutParams(dp(128), dp(128)));
+        TextView name = new TextView(this);
+        name.setText("ezxa21321");
+        name.setTextSize(22);
+        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        name.setPadding(0, dp(16), 0, dp(4));
+        box.addView(name);
+        TextView role = new TextView(this);
+        role.setText("Idea, testing and feedback");
+        role.setAlpha(0.7f);
+        box.addView(role);
+        new MaterialAlertDialogBuilder(this).setTitle("Special thanks").setView(box)
+                .setPositiveButton("Close", null).show();
+        avatar.setScaleX(0.6f);
+        avatar.setScaleY(0.6f);
+        avatar.animate().scaleX(1f).scaleY(1f).setDuration(400)
+                .setInterpolator(new android.view.animation.OvershootInterpolator());
     }
 
     private void suDialog() {
