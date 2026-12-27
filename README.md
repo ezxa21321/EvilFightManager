@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  A dual-pane file manager for Android with archive browsing, editors, a music player and a terminal.
+  A dual-pane file manager for Android with archive browsing, editors, and a music player.
 </p>
 
 <p align="center">
@@ -18,6 +18,12 @@
 </p>
 
 ---
+
+## Screenshot
+
+<p align="center">
+  <img src="docs/screenshot.jpg" alt="Less Manager main screen" width="320">
+</p>
 
 ## Features
 
@@ -28,7 +34,6 @@
 | **Editor** | Syntax highlighting, undo and redo, unsaved-changes warning |
 | **Android tools** | Binary XML decoding, DEX class list, DEX and ARSC string editing, checksum repair, APK signing |
 | **Media** | Music player with lyrics, image viewer with cropping, video, SVG, font and HTML preview |
-| **Terminal** | Persistent shell session with an extra keys row |
 | **Look** | Light, dark and system themes, Monet and accent palettes, adjustable font size |
 
 ## Build
@@ -41,7 +46,7 @@
 
 ### Local
 
-Requires JDK 17, Android SDK 35 and Gradle 8.9.
+Requires JDK 21, Android SDK 36 and Gradle 8.11.1.
 
 ```sh
 gradle assembleDebug
@@ -65,7 +70,6 @@ The app asks for **All files access** on first launch.
 
 - RAR5 archives are not supported.
 - Files opened from an archive are copies; changes are not written back.
-- The terminal has no PTY, so full-screen programs such as `vim` or `top` do not work interactively.
 - DEX editing is limited to same-length ASCII strings. There is no smali editor.
 
 > [!WARNING]
