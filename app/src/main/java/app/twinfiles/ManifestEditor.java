@@ -19,13 +19,10 @@ final class ManifestEditor {
         box.setPadding(48, 16, 48, 0);
         EditText[] inputs = new EditText[FIELDS.length];
         for (int i = 0; i < FIELDS.length; i++) {
-            TextView title = new TextView(a);
-            title.setText(FIELDS[i]);
-            inputs[i] = new EditText(a);
+            inputs[i] = new com.google.android.material.textfield.TextInputEditText(a);
             inputs[i].setSingleLine();
             inputs[i].setText(current[i]);
-            box.addView(title);
-            box.addView(inputs[i]);
+            box.addView(Md3.field(inputs[i], FIELDS[i], 0));
         }
         ScrollView scroll = new ScrollView(a);
         scroll.addView(box);

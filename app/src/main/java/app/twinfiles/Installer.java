@@ -133,7 +133,7 @@ final class Installer {
     private static int dp(Context c, int value) { return Math.round(value * c.getResources().getDisplayMetrics().density); }
 
     private static TextView label(Context c, CharSequence text, int sp, float alpha) {
-        TextView view = new TextView(c);
+        TextView view = new com.google.android.material.textview.MaterialTextView(c);
         view.setText(text);
         view.setTextSize(sp);
         view.setAlpha(alpha);

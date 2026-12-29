@@ -83,7 +83,7 @@ final class Player {
         box.setPadding(dp(16), dp(4), dp(16), dp(12));
         box.setBackgroundColor(surface(com.google.android.material.R.attr.colorSurface));
 
-        MaterialToolbar bar = new MaterialToolbar(a);
+        MaterialToolbar bar = Md3.toolbar(a);
         bar.setTitle("Now playing");
         bar.setTitleTextAppearance(a, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
         bar.getMenu().add("Close").setOnMenuItemClickListener(i -> { dialog.dismiss(); return true; });
@@ -91,7 +91,7 @@ final class Player {
         backdrop = new ImageView(a);
         backdrop.setScaleType(ImageView.ScaleType.CENTER_CROP);
 
-        lyrics = new TextView(a);
+        lyrics = new com.google.android.material.textview.MaterialTextView(a);
         lyrics.setTextSize(19);
         lyrics.setLineSpacing(0, 1.55f);
         lyrics.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -250,8 +250,9 @@ final class Player {
     }
 
     private TextView label(int sp, int style) {
-        TextView t = new TextView(a);
+        TextView t = new com.google.android.material.textview.MaterialTextView(a);
         t.setTextSize(sp);
+        t.setTextColor(surface(com.google.android.material.R.attr.colorOnSurface));
         t.setTypeface(Typeface.DEFAULT, style);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, dp(2), 0, dp(2));

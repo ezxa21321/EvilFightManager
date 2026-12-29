@@ -35,7 +35,10 @@ final class Crop {
                 }
             });
         });
-        box.addView(save, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(-1, -2);
+        int pad = Md3.dp(a, 16);
+        action.setMargins(pad, pad, pad, pad);
+        box.addView(save, action);
         dialog.setContentView(box);
         dialog.getWindow().setWindowAnimations(android.R.style.Animation_InputMethod);
         view.setScaleX(0.9f);

@@ -32,6 +32,7 @@ final class ImageViewer {
         index = start;
         picture = new ImageView(a);
         picture.setAdjustViewBounds(true);
+        picture.setBackgroundColor(Md3.color(a, com.google.android.material.R.attr.colorSurfaceContainerLow));
         picture.setMinimumHeight(dp(200));
         // only the bottom corners of the picture are rounded, as in the earlier viewer
         picture.setOutlineProvider(new ViewOutlineProvider() {

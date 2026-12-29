@@ -20,20 +20,27 @@ final class Term {
     private static ScrollView scroll;
 
     static void open(MainActivity a, File dir, boolean root) {
-        Dialog dialog = new Dialog(a, android.R.style.Theme_Black_NoTitleBar);
+        Dialog dialog = new Dialog(a, R.style.App);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackgroundColor(Color.BLACK);
+        box.setBackgroundColor(Md3.color(a, com.google.android.material.R.attr.colorSurface));
         box.setFitsSystemWindows(true);
+        com.google.android.material.appbar.MaterialToolbar toolbar = Md3.toolbar(a);
+        toolbar.setTitle(root ? "Terminal · root" : "Terminal");
+        toolbar.setNavigationIcon(R.drawable.ic_back);
+        toolbar.setNavigationContentDescription("Back");
+        toolbar.setNavigationOnClickListener(v -> dialog.dismiss());
+        box.addView(toolbar);
         out = mono(a);
         out.setText(log);
         out.setTextIsSelectable(true);
         prompt = mono(a);
+        prompt.setTextColor(Md3.color(a, com.google.android.material.R.attr.colorPrimary));
         prompt.setText(root ? "# " : "$ ");
-        EditText input = new EditText(a);
+        EditText input = new com.google.android.material.textfield.TextInputEditText(a);
         input.setTypeface(Typeface.MONOSPACE);
         input.setTextSize(13);
-        input.setTextColor(Color.WHITE);
+        input.setTextColor(Md3.color(a, com.google.android.material.R.attr.colorOnSurface));
         input.setBackground(null);
         input.setSingleLine();
         input.setImeOptions(EditorInfo.IME_ACTION_SEND | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -44,6 +51,9 @@ final class Term {
         content.addView(prompt);
         content.addView(input);
         scroll = new ScrollView(a);
+        int pad = Md3.dp(a, 12);
+        content.setPadding(pad, pad, pad, pad);
+        scroll.setBackground(Md3.surface(a, com.google.android.material.R.attr.colorSurfaceContainerLow, 20));
         scroll.addView(content);
         box.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -62,8 +72,8 @@ final class Term {
         int[] back = {0};
         for (String key : new String[]{"ESC", "TAB", "^C", "-", "/", "|", "UP", "DOWN", "LEFT", "RIGHT"}) {
             com.google.android.material.button.MaterialButton b = new com.google.android.material.button.MaterialButton(
-                    new android.view.ContextThemeWrapper(a, R.style.App), null,
-                    com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
+                    a, null,
+                    com.google.android.material.R.attr.materialButtonStyle);
             b.setText(key);
             b.setAllCaps(false);
             b.setMinWidth(0);
@@ -99,10 +109,10 @@ final class Term {
     }
 
     private static TextView mono(MainActivity a) {
-        TextView t = new TextView(a);
+        TextView t = new com.google.android.material.textview.MaterialTextView(a);
         t.setTypeface(Typeface.MONOSPACE);
         t.setTextSize(13);
-        t.setTextColor(Color.WHITE);
+        t.setTextColor(Md3.color(a, com.google.android.material.R.attr.colorOnSurface));
         return t;
     }
 

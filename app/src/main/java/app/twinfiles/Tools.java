@@ -24,14 +24,14 @@ final class Tools {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setFitsSystemWindows(true);
-        MaterialToolbar bar = new MaterialToolbar(a);
+        MaterialToolbar bar = Md3.toolbar(a);
         bar.setTitle(name);
         bar.setTitleTextAppearance(a, com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
         Lint.Editor input = new Lint.Editor(a);
         input.setTypeface(android.graphics.Typeface.MONOSPACE);
         input.setTextSize(13);
         input.setGravity(Gravity.TOP);
-        input.setBackground(null);
+        input.setBackground(Md3.surface(a, com.google.android.material.R.attr.colorSurfaceContainerLow, 16));
         input.setPadding(24, 16, Math.round(32 * a.getResources().getDisplayMetrics().density), 16);
         input.setText(text);
         input.setFocusable(false);
@@ -42,12 +42,13 @@ final class Tools {
         Runnable status = () -> bar.setSubtitle((input.isFocusable() ? "Editing" : "Read only")
                 + (saved[0].contentEquals(input.getText()) ? "" : " \u2022 not saved"));
         String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        TextView warning = new TextView(a);
-        warning.setTextColor(0xFFFFB300);
+        TextView warning = new com.google.android.material.textview.MaterialTextView(a);
+        warning.setTextColor(Md3.color(a, com.google.android.material.R.attr.colorOnErrorContainer));
+        warning.setBackground(Md3.surface(a, com.google.android.material.R.attr.colorErrorContainer, 12));
         warning.setPadding(32, 12, 32, 12);
         warning.setVisibility(android.view.View.GONE);
         Runnable paint = () -> {
-            highlight(input.getText(), ext);
+            highlight(a, input.getText(), ext);
             SortedMap<Integer, String> problems = Lint.check(input.getText().toString(), ext);
             input.show(problems);
             warning.setVisibility(problems.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
@@ -148,18 +149,18 @@ final class Tools {
         item.setOnMenuItemClickListener(i -> { action.run(); return true; });
     }
 
-    private static void highlight(Editable text, String ext) {
+    private static void highlight(MainActivity a, Editable text, String ext) {
         boolean hash = ext.matches("py|sh|rb|yml|yaml|toml|properties|pl|smali");
         boolean markup = ext.matches("xml|html|htm|svg");
         boolean code = hash || markup || ext.matches("java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|js|jsx|ts|tsx|json|go|rs|php|swift|dart|css|gradle|lua|sql|cmake|mk|glsl|vert|frag");
         for (ForegroundColorSpan s : text.getSpans(0, text.length(), ForegroundColorSpan.class)) text.removeSpan(s);
         if (!code || text.length() > 100000) return;
-        paint(text, "\\b(def|class|import|from|return|if|elif|else|for|while|try|except|finally|catch|switch|case|break|continue|public|private|protected|static|final|void|int|long|float|double|boolean|char|new|this|self|fun|val|var|let|const|function|fn|func|struct|package|include|then|fi|do|done|echo|in|and|or|not|true|false|null|None|True|False|lambda|with|as|async|await)\\b", 0xFFC678DD);
-        paint(text, "\\b\\w+(?=\\()", 0xFF61AFEF);
-        paint(text, "\\b\\d+(\\.\\d+)?\\b", 0xFFD19A66);
-        if (markup) paint(text, "</?[\\w:.-]+|/?>", 0xFFE06C75);
-        paint(text, "\"(\\\\.|[^\"\\\\\\n])*\"|'(\\\\.|[^'\\\\\\n])*'", 0xFF98C379);
-        paint(text, markup ? "<!--[\\s\\S]*?-->" : hash ? "(?m)(^|\\s)#.*" : "(?m)(^|\\s)//.*|/\\*[\\s\\S]*?\\*/", 0xFF7F848E);
+        paint(text, "\\b(def|class|import|from|return|if|elif|else|for|while|try|except|finally|catch|switch|case|break|continue|public|private|protected|static|final|void|int|long|float|double|boolean|char|new|this|self|fun|val|var|let|const|function|fn|func|struct|package|include|then|fi|do|done|echo|in|and|or|not|true|false|null|None|True|False|lambda|with|as|async|await)\\b", Md3.color(a, com.google.android.material.R.attr.colorPrimary));
+        paint(text, "\\b\\w+(?=\\()", Md3.color(a, com.google.android.material.R.attr.colorSecondary));
+        paint(text, "\\b\\d+(\\.\\d+)?\\b", Md3.color(a, com.google.android.material.R.attr.colorTertiary));
+        if (markup) paint(text, "</?[\\w:.-]+|/?>", Md3.color(a, com.google.android.material.R.attr.colorPrimary));
+        paint(text, "\"(\\\\.|[^\"\\\\\\n])*\"|'(\\\\.|[^'\\\\\\n])*'", Md3.color(a, com.google.android.material.R.attr.colorTertiary));
+        paint(text, markup ? "<!--[\\s\\S]*?-->" : hash ? "(?m)(^|\\s)#.*" : "(?m)(^|\\s)//.*|/\\*[\\s\\S]*?\\*/", Md3.color(a, com.google.android.material.R.attr.colorOnSurfaceVariant));
     }
 
     private static void paint(Editable text, String regex, int color) {
@@ -172,7 +173,7 @@ final class Tools {
         final int size = 64 * 1024;
         int count = (int) Math.max(1, (f.length() + size - 1) / size);
         int[] page = {0};
-        TextView text = new TextView(a);
+        TextView text = new com.google.android.material.textview.MaterialTextView(a);
         text.setTypeface(android.graphics.Typeface.MONOSPACE);
         text.setTextSize(12);
         text.setTextIsSelectable(true);
@@ -212,7 +213,7 @@ final class Tools {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setFitsSystemWindows(true);
-        MaterialToolbar bar = new MaterialToolbar(a);
+        MaterialToolbar bar = Md3.toolbar(a);
         bar.setTitle(f.getName());
         WebView web = new WebView(a);
         web.getSettings().setAllowFileAccess(true);
@@ -325,7 +326,7 @@ final class Tools {
             com.google.android.material.progressindicator.LinearProgressIndicator bar =
                     new com.google.android.material.progressindicator.LinearProgressIndicator(a);
             bar.setIndeterminate(true);
-            TextView where = new TextView(a);
+            TextView where = new com.google.android.material.textview.MaterialTextView(a);
             where.setMaxLines(2);
             where.setEllipsize(TextUtils.TruncateAt.START);
             ListView list = new ListView(a);
