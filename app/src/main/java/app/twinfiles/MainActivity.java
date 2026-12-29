@@ -789,7 +789,8 @@ public class MainActivity extends AppCompatActivity {
         tv.setText(text);
         tv.setTextSize(13);
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        tv.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        tv.setTextColor(color(com.google.android.material.R.attr.colorO
+                tv.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(16);
         parent.addView(tv, lp);
@@ -1176,5 +1177,311 @@ public class MainActivity extends AppCompatActivity {
         return true;
     }
 
-    private void hex(File f) {
+        private void hex(File f) {
+        try (InputStream in = Files.newInputStream(f.toPath())) {
+            byte[] buf = new byte[4096];
+            int size = Math.max(0, in.read(buf));
+            byte[] data = Arrays.copyOf(buf, size);
+            StringBuilder out = new StringBuilder();
+            for (int i = 0; i < data.length; i++) {
+                if (i % 8 == 0) out.append(String.format("\n%08X  ", i));
+                out.append(String.format("%02X ", data[i] & 0xFF));
+            }
+            TextView text = new TextView(this);
+            text.setTypeface(android.graphics.Typeface.MONOSPACE);
+            text.setText(out);
+            ScrollView scroll = new ScrollView(this);
+            scroll.addView(text);
+            new MaterialAlertDialogBuilder(this).setTitle("HEX, first 4 KB").setView(scroll)
+                    .setPositiveButton("Close", null).show();
+        } catch (IOException e) { toast(e.getMessage()); }
+    }
+
+    static String exec(String command, File[] cwd, boolean asRoot) {
+        try {
+            String script = "cd " + q(cwd[0]) + " || exit 1\n" + command + "\necho; echo __CWD__$PWD";
+            java.lang.Process p = asRoot ? Access.start(script, null)
+                    : new ProcessBuilder("sh", "-c", script).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            Handler timer = new Handler(Looper.getMainLooper());
+            timer.postDelayed(p::destroyForcibly, 30000);
+            StringBuilder text = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+                for (String line; (line = reader.readLine()) != null; ) {
+                    if (line.startsWith("__CWD__")) cwd[0] = new File(line.substring(7));
+                    else if (text.length() < 20000) text.append(line).append('\n');
+                }
+            }
+            timer.removeCallbacksAndMessages(null);
+            return text.toString();
+        } catch (IOException e) { return e.getMessage() + "\n"; }
+    }
+
+    private void barSpace(int value) {
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) bar.getLayoutParams();
+        params.topMargin = dp(value);
+        bar.setLayoutParams(params);
+    }
+
+    private void spaceDialog() {
+        int old = prefs().getInt("barSpace", 6);
+        SeekBar slider = new SeekBar(this);
+        slider.setMin(6);
+        slider.setMax(30);
+        slider.setProgress(old);
+        slider.setPadding(dp(32), dp(24), dp(32), dp(8));
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Space before toolbar: " + old + " dp").setView(slider)
+                .setNegativeButton("Cancel", (d, w) -> barSpace(old))
+                .setPositiveButton("Save", (d, w) -> prefs().edit().putInt("barSpace", slider.getProgress()).apply())
+                .setOnCancelListener(d -> barSpace(old)).show();
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int value, boolean fromUser) {
+                dialog.setTitle("Space before toolbar: " + value + " dp");
+                barSpace(value);
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) { }
+            @Override public void onStopTrackingTouch(SeekBar view) { }
+        });
+    }
+
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return "?"; }
+    }
+
+    private void specialThanks() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(24), dp(8), dp(24), 0);
+        ImageView avatar = new ImageView(this);
+        avatar.setImageResource(R.drawable.thanks_avatar);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        avatar.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
+            }
+        });
+        avatar.setClipToOutline(true);
+        box.addView(avatar, new LinearLayout.LayoutParams(dp(128), dp(128)));
+        TextView name = new TextView(this);
+        name.setText("ezxa21321");
+        name.setTextSize(22);
+        name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        name.setPadding(0, dp(16), 0, dp(4));
+        box.addView(name);
+        TextView role = new TextView(this);
+        role.setText("Idea, testing and feedback");
+        role.setAlpha(0.7f);
+        box.addView(role);
+        new MaterialAlertDialogBuilder(this).setTitle("Special thanks").setView(box)
+                .setPositiveButton("Close", null).show();
+    }
+
+    private void suDialog() {
+        EditText input = new EditText(this);
+        input.setSingleLine();
+        input.setText(Access.custom);
+        input.setHint("auto");
+        new MaterialAlertDialogBuilder(this).setTitle("Custom su command")
+                .setMessage("The command used to request root access. Leave empty to detect it automatically.")
+                .setView(input).setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    Access.custom = input.getText().toString().trim();
+                    prefs().edit().putString("su", Access.custom).apply();
+                }).show();
+    }
+
+    private void accessDialog(String key, String title, String message) {
+        new MaterialAlertDialogBuilder(this).setTitle(title).setMessage(message)
+                .setNegativeButton("Off", (d, w) -> prefs().edit().putBoolean(key, false).apply())
+                .setPositiveButton("On", (d, w) -> prefs().edit().putBoolean(key, true).apply()).show();
+    }
+
+    private void requestAccess() {
+        boolean root = prefs().getBoolean("rootStart", false), viaShell = prefs().getBoolean("shellStart", false);
+        if (!root && !viaShell) return;
+        new Thread(() -> {
+            boolean granted = false;
+            if (root) {
+                try { granted = su("id -u").trim().equals("0"); }
+                catch (IOException ignored) { }
+            }
+            boolean ok = granted;
+            runOnUiThread(() -> {
+                if (ok) enterPrivileged();
+                else if (viaShell) Access.requestShell(this, this::enterPrivileged);
+                else toast("Root is not available");
+            });
+        }).start();
+    }
+
+    private void enterPrivileged() {
+        if (rootMode || isDestroyed()) return;
+        rootMode = true;
+        for (Pane p : panes) p.root = new File("/");
+        reload();
+    }
+
+    private boolean toggleRoot() {
+        if (busy) return true;
+        if (!rootMode) {
+            try {
+                if (!su("id -u").trim().equals(Access.shell ? "2000" : "0")) throw new IOException("no access");
+            } catch (IOException e) { toast("Root is not available"); return true; }
+        }
+        rootMode = !rootMode;
+        for (Pane p : panes) {
+            p.dir = Environment.getExternalStorageDirectory();
+            p.back.clear();
+            p.forward.clear();
+        }
+        reload();
+        return true;
+    }
+
+    private boolean isDir(File f) {
+        if (rootMode) return rootDirs.contains(f);
+        Arc.Item item = virtual.get(f);
+        return item != null ? item.dir : f.isDirectory();
+    }
+
+    private long time(File f) { return virtual.containsKey(f) ? virtual.get(f).time : f.lastModified(); }
+
+    private long size(File f) { return virtual.containsKey(f) ? virtual.get(f).size : f.length(); }
+
+    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+
+    private static String q(File f) { return "'" + f.getPath().replace("'", "'\\''") + "'"; }
+
+    private static String su(String command) throws IOException {
+        java.lang.Process p = Access.start(command, null);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        for (int n; (n = p.getInputStream().read(chunk)) != -1; ) bytes.write(chunk, 0, n);
+        String out = new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        try {
+            if (p.waitFor() != 0) throw new IOException(out.isEmpty() ? "su error" : out);
+        } catch (InterruptedException e) { throw new IOException(e); }
+        return out;
+    }
+
+    private static void transfer(File from, File to, boolean move) throws IOException {
+        if ((to.getPath() + "/").startsWith(from.getPath() + "/"))
+            throw new IOException("Cannot copy into itself");
+        su("[ ! -e " + q(to) + " ] && " + (move ? "mv -- " : "cp -a -- ") + q(from) + " " + q(to));
+    }
+
+    private void install(File f) { Installer.open(this, f, () -> panes[active].go(f)); }
+
+    private static void unzip(File archive, File out) throws IOException {
+        Files.createDirectory(out.toPath());
+        String base = out.getCanonicalPath() + "/";
+        try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(archive)) {
+            for (java.util.zip.ZipEntry e : Collections.list(z.entries())) {
+                File target = new File(out, e.getName());
+                if (!target.getCanonicalPath().startsWith(base)) continue;
+                if (e.isDirectory()) { Files.createDirectories(target.toPath()); continue; }
+                Files.createDirectories(target.getParentFile().toPath());
+                try (InputStream in = z.getInputStream(e)) { Files.copy(in, target.toPath()); }
+            }
+        }
+    }
+
+    private void openInside(File archive, File f, File otherDir) {
+        String inner = Arc.inner(archive, f);
+        File folder = new File(getCacheDir(), "arc/" + Integer.toHexString((archive.getPath() + f.getParent()).hashCode()));
+        File out = new File(folder, f.getName());
+        run(() -> {
+            Files.createDirectories(folder.toPath());
+            if (inner.endsWith(".dex")) {
+                String parent = inner.substring(0, inner.lastIndexOf('/') + 1);
+                for (String name : Arc.list(archive).keySet())
+                    if (name.startsWith(parent) && name.endsWith(".dex") && name.indexOf('/', parent.length()) < 0)
+                        Arc.extract(archive, name, new File(folder, name.substring(parent.length())));
+            } else Arc.extract(archive, inner, out);
+        }, () -> {
+            toast("Opened a copy: changes are not written back to the archive");
+            open(out, otherDir);
+        });
+    }
+
+    private void longPress(File f, File otherDir) {
+        File archive = rootMode ? null : Arc.find(f);
+        if (archive == null || archive.equals(f)) { detailsSheet(f, otherDir); return; }
+        new MaterialAlertDialogBuilder(this).setTitle(f.getName())
+                .setItems(new String[]{"Extract →"}, (d, w) -> run(() -> {
+                    File out = new File(otherDir, f.getName());
+                    if (out.exists()) throw new IOException("Already exists: " + out.getName());
+                    if (isDir(f)) Files.createDirectory(out.toPath());
+                    Arc.extract(archive, Arc.inner(archive, f), out);
+                })).show();
+    }
+
+    private boolean newFolder(File parent) {
+        ask("Folder name", "", name -> run(() -> {
+            File f = new File(parent, name);
+            if (rootMode) su("mkdir " + q(f)); else Files.createDirectory(f.toPath());
+        }));
+        return true;
+    }
+
+    interface Name { void accept(String s); }
+
+    void ask(String title, String initial, Name done) {
+        EditText input = new EditText(this);
+        input.setText(initial);
+        new MaterialAlertDialogBuilder(this).setTitle(title).setView(input)
+                .setPositiveButton("OK", (d, w) -> {
+                    String s = input.getText().toString().trim();
+                    if (!s.isEmpty() && !s.contains("/") && !s.equals(".") && !s.equals("..")) done.accept(s);
+                }).show();
+    }
+
+    interface Job { void run() throws IOException; }
+
+    void reveal(File folder) { panes[active].go(folder); }
+
+    void run(Job job) { run(job, null); }
+
+    void run(Job job, Runnable then) {
+        if (busy) { Toast.makeText(this, "Please wait", Toast.LENGTH_SHORT).show(); return; }
+        busy = true;
+        bar.setSubtitle("Working…");
+        new Thread(() -> {
+            String error = null;
+            try { job.run(); } catch (Exception e) { error = e.toString(); }
+            String result = error;
+            runOnUiThread(() -> {
+                busy = false;
+                bar.setSubtitle(null);
+                if (result != null) Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+                reload();
+                if (then != null && result == null) then.run();
+            });
+        }).start();
+    }
+
+    private static void copy(File from, File to) throws IOException {
+        if (to.exists()) throw new IOException("Already exists: " + to.getName());
+        if ((to.getCanonicalPath() + "/").startsWith(from.getCanonicalPath() + "/"))
+            throw new IOException("Cannot copy a folder into itself");
+        if (from.isDirectory()) {
+            Files.createDirectory(to.toPath());
+            File[] children = from.listFiles();
+            if (children == null) throw new IOException("No access: " + from.getName());
+            for (File c : children) copy(c, new File(to, c.getName()));
+        } else Files.copy(from.toPath(), to.toPath());
+    }
+
+    private static void delete(File f) throws IOException {
+        if (f.isDirectory() && !Files.isSymbolicLink(f.toPath())) {
+            File[] children = f.listFiles();
+            if (children != null) for (File c : children) delete(c);
+        }
+        Files.delete(f.toPath());
+    }
+}
+
     
