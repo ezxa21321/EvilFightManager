@@ -626,7 +626,7 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout two = new LinearLayout(this);
         two.setPadding(0, dp(8), 0, dp(12));
-        MaterialButton rootRun = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+        MaterialButton rootRun = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         rootRun.setText("Run as root");
         rootRun.setCornerRadius(dp(24));
         rootRun.setOnClickListener(v -> {
@@ -637,7 +637,7 @@ public class MainActivity extends AppCompatActivity {
                         .setMessage(out).setPositiveButton("Close", null).show());
             });
         });
-        MaterialButton editBtn = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+        MaterialButton editBtn = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         editBtn.setText("Edit");
         editBtn.setCornerRadius(dp(24));
         editBtn.setOnClickListener(v -> { dialog.dismiss(); edit(sh, sh); });
@@ -761,7 +761,7 @@ public class MainActivity extends AppCompatActivity {
         root.addView(permsBox);
         showDetails.run();
 
-        MaterialButton more = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle);
+        MaterialButton more = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         more.setText("File actions (Copy / Move / Rename / Delete)");
         more.setCornerRadius(dp(20));
         LinearLayout.LayoutParams mLp = new LinearLayout.LayoutParams(-1, dp(48));
