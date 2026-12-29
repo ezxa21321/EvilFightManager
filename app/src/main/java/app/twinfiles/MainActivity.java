@@ -1095,7 +1095,15 @@ public class MainActivity extends AppCompatActivity {
             new ImageViewer(this, new ArrayList<>(Collections.singletonList(f)), 0, panes[1 - active].dir);
             return true;
         }
-        if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) { Player.open(this, f); return true; }
+        if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) {
+            ArrayList<String> list = new ArrayList<>();
+            list.add(Uri.fromFile(f).toString());
+            Intent intent = new Intent(this, IslandPlaybackService.class);
+            intent.putStringArrayListExtra(IslandPlaybackService.EXTRA_URIS, list);
+            intent.putExtra(IslandPlaybackService.EXTRA_INDEX, 0);
+            androidx.core.content.ContextCompat.startForegroundService(this, intent);
+            return true;
+        }
         try {
             View content;
             if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) {
