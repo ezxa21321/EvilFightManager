@@ -6,10 +6,15 @@ android {
     packaging { resources { excludes += ["META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "META-INF/versions/**"] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation "com.google.android.material:material:1.12.0"
+dependencies {
+    implementation "com.google.android.material:material:1.12.0"
+    implementation "androidx.media:media:1.7.1" // актуальный патч ветки 1.7.x; сама библиотека помечена как deprecated в пользу Media3
+    implementation "androidx.media3:media3-exoplayer:1.11.2" // стабильная ветка Media3 по состоянию на 2026-12-21
+    implementation "androidx.media3:media3-session:1.11.2"  // стабильная ветка Media3 по состоянию на 2026-12-21
     implementation "com.android.tools.build:apksig:8.7.3"
     implementation "com.sorrowblue.sevenzipjbinding:7-Zip-JBinding-4Android:16.02-2.03.1"
     implementation "org.apache.commons:commons-compress:1.27.1"
     implementation "org.tukaani:xz:1.10"
     implementation "dev.rikka.shizuku:api:13.1.5"
-    implementation "dev.rikka.shizuku:provider:13.1.5" }
+    implementation "dev.rikka.shizuku:provider:13.1.5"
+}
