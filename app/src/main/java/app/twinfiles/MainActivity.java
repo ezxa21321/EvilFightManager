@@ -790,9 +790,392 @@ public class MainActivity extends AppCompatActivity {
         tv.setTextSize(13);
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         tv.setTextColor(color(com.google.android.material.R.attr.colorO
-        tv.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+                tv.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(16);
         parent.addView(tv, lp);
     }
+
+    private void addSheetText(LinearLayout box, String title, String subtitle) {
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextSize(14);
+        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTextColor(color(com.google.android.material.R.attr.colorOnSurface));
+        box.addView(t);
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView s = new TextView(this);
+            s.setText(subtitle);
+            s.setTextSize(12);
+            s.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+            box.addView(s);
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("root", rootMode);
+        for (int i = 0; i < 2; i++) state.putString("dir" + i, panes[i].dir.getPath());
+    }
+
+    private static int nightMode(int choice) { return choice == 0 ? -1 : choice == 1 ? 1 : 2; }
+
+    private void places() { goToSheet(active); }
+
+    private void create() {
+        File parent = panes[active].dir;
+        new MaterialAlertDialogBuilder(this).setTitle("New").setItems(new String[]{"Folder", "File"}, (d, i) -> {
+            if (i == 0) newFolder(parent);
+            else ask("File name", "", name -> run(() -> {
+                File f = new File(parent, name);
+                if (rootMode) su("[ ! -e " + q(f) + " ] && touch " + q(f)); else Files.createFile(f.toPath());
+            }));
+        }).show();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (Build.VERSION.SDK_INT >= 30) {
+            if (!Environment.isExternalStorageManager())
+                startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+        } else if (!askedStorage && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            askedStorage = true;
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        }
+        reload();
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        reload();
+    }
+
+    private void openPath(String text) {
+        if (!text.startsWith("/")) { toast("The path must start with /"); return; }
+        File target = new File(text);
+        boolean packed = !rootMode && Arc.find(target) != null;
+        if (rootMode) {
+            try {
+                String kind = su("if [ -d " + q(target) + " ]; then echo d; elif [ -e " + q(target) + " ]; then echo f; fi").trim();
+                if (kind.equals("d")) panes[active].go(target);
+                else if (kind.equals("f")) { panes[active].go(target.getParentFile()); open(target, panes[1 - active].dir); }
+                else toast("Path not found");
+            } catch (IOException e) { toast(e.getMessage()); }
+        } else if (target.isDirectory() || packed) panes[active].go(target);
+        else if (target.isFile()) { panes[active].go(target.getParentFile()); open(target, panes[1 - active].dir); }
+        else toast("Path not found or no access");
+    }
+
+    void reload() { for (Pane p : panes) p.load(); }
+
+    private void actions(File src, File otherDir) {
+        List<String> items = new ArrayList<>(Arrays.asList("Copy →", "Move →", "Rename", "Delete", "Compress →", "Details & permissions"));
+        String kind = src.getName().toLowerCase(Locale.ROOT);
+        if (!rootMode && src.equals(Arc.find(src))) {
+            items.add("Extract →");
+            if (kind.matches(".*\\.(apk|apks|xapk)")) items.add("Install");
+            if (kind.endsWith(".apk")) items.add("Sign");
+        }
+        new MaterialAlertDialogBuilder(this).setTitle(src.getName()).setItems(items.toArray(new String[0]), (d, which) -> {
+            if (which == 5) { detailsSheet(src, otherDir); return; }
+            if (which >= 6) {
+                String choice = items.get(which);
+                if (choice.equals("Install")) install(src);
+                else if (choice.equals("Sign")) Tools.sign(this, src);
+                else run(() -> {
+                    File out = new File(otherDir, src.getName() + "_files");
+                    if (out.exists()) throw new IOException("Already exists: " + out.getName());
+                    Files.createDirectory(out.toPath());
+                    Arc.extract(src, "", out);
+                });
+                return;
+            }
+            File target = new File(otherDir, src.getName());
+            if (rootMode && which != 2 && which != 3) {
+                if (which == 4) toast("ZIP is not supported in root mode");
+                else run(() -> transfer(src, target, which == 1));
+                return;
+            }
+            if (which == 0) run(() -> copy(src, target));
+            if (which == 1) run(() -> { copy(src, target); delete(src); });
+            if (which == 2) ask("New name", src.getName(), name ->
+                    run(() -> {
+                        File to = new File(src.getParentFile(), name);
+                        if (rootMode) transfer(src, to, true); else Files.move(src.toPath(), to.toPath());
+                    }));
+            if (which == 3) new MaterialAlertDialogBuilder(this)
+                    .setMessage("Delete " + src.getName() + " permanently?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (x, y) -> run(() -> {
+                        if (!rootMode) { delete(src); return; }
+                        if (src.getParent().equals("/")) throw new IOException("Cannot delete a system folder");
+                        su("rm -rf -- " + q(src));
+                    })).show();
+            if (which == 4) Pack.choose(this, src, otherDir);
+        }).show();
+    }
+
+    private void open(File f, File otherDir) {
+        if (!rootMode && ImageViewer.isImage(f.getName())) {
+            List<File> images = new ArrayList<>();
+            for (File other : panes[active].files)
+                if (ImageViewer.isImage(other.getName()) && !isDir(other)) images.add(other);
+            if (!images.contains(f)) images = new ArrayList<>(Collections.singletonList(f));
+            new ImageViewer(this, images, images.indexOf(f), otherDir);
+            return;
+        }
+        File archive = rootMode ? null : Arc.find(f);
+        if (archive != null) {
+            if (!archive.equals(f)) openInside(archive, f, otherDir);
+            else if (f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(apk|apks|xapk)"))
+                Installer.open(this, f, () -> panes[active].go(f));
+            else panes[active].go(f);
+            return;
+        }
+        String n = f.getName().toLowerCase(Locale.ROOT);
+        if (rootMode) {
+            try {
+                File tmp = new File(Access.shell ? getExternalCacheDir() : getCacheDir(), f.getName());
+                tmp.createNewFile();
+                su("cat " + q(f) + " > " + q(tmp));
+                if (n.matches(".*\\.(apk|zip|jar)")) { toast("Copy it to phone storage first"); return; }
+                if (!view(tmp, n)) edit(tmp, f);
+            } catch (IOException e) { toast(e.getMessage()); }
+            return;
+        }
+        if (view(f, n)) return;
+        if (n.matches(".*\\.(7z|tar|tar\\.gz|tgz)")) {
+            new MaterialAlertDialogBuilder(this).setTitle("Extract to the other pane?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Extract", (d, w) -> run(() -> Pack.unpack(f, new File(otherDir, f.getName() + "_files")))).show();
+            return;
+        }
+        if (n.endsWith(".html") || n.endsWith(".htm")) { Tools.html(this, f); return; }
+        if (n.endsWith(".dex")) { DexTools.open(this, f); return; }
+        if (n.endsWith(".arsc")) { DexTools.arsc(this, f); return; }
+        if (n.endsWith(".xml")) { xmlTools(f); return; }
+        if (n.endsWith(".apk")) {
+            new MaterialAlertDialogBuilder(this).setTitle(f.getName())
+                    .setItems(new String[]{"Install", "View contents", "Extract", "Sign"}, (d, w) -> {
+                        if (w == 0) install(f);
+                        if (w == 1) Tools.viewZip(this, f);
+                        if (w == 2) run(() -> unzip(f, new File(otherDir, f.getName() + "_files")));
+                        if (w == 3) Tools.sign(this, f);
+                    }).show();
+        } else if (n.endsWith(".zip") || n.endsWith(".jar") || n.endsWith(".apks")) {
+            new MaterialAlertDialogBuilder(this).setTitle(f.getName())
+                    .setItems(new String[]{"View contents", "Extract"}, (d, w) -> {
+                        if (w == 0) Tools.viewZip(this, f);
+                        else run(() -> unzip(f, new File(otherDir, f.getName() + "_files")));
+                    }).show();
+        } else if (n.endsWith(".svg")) {
+            Tools.svg(this, f);
+        } else if (n.endsWith(".p12") || n.endsWith(".pfx")) {
+            new MaterialAlertDialogBuilder(this).setTitle("Use this key for signing?")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Import", (d, w) -> run(() -> Files.copy(f.toPath(),
+                            new File(getFilesDir(), "sign.p12").toPath(),
+                            StandardCopyOption.REPLACE_EXISTING))).show();
+        } else if (n.endsWith(".sh")) {
+            scriptSheet(f, otherDir);
+        } else if (f.length() > 1024 * 1024 && !isText(n)) {
+            hex(f);
+        } else edit(f, f);
+    }
+
+    private void xmlTools(File f) {
+        new MaterialAlertDialogBuilder(this).setTitle(f.getName())
+                .setItems(new String[]{"Open as text", "Decompile", "String list", "Tree view"}, (d, w) -> {
+                    try {
+                        if (w == 0) {
+                            if (Axml.isBinary(Axml.read(f))) toast("Binary XML: use Decompile");
+                            else edit(f, f);
+                        }
+                        if (w == 1) decompile(f);
+                        if (w == 2) stringList(f);
+                        if (w == 3) treeView(f);
+                    } catch (IOException e) { toast(e.getMessage()); }
+                }).show();
+    }
+
+    private void treeView(File f) throws IOException {
+        byte[] data = Axml.read(f);
+        String body = Axml.isBinary(data) ? new Axml(data).xml : new String(data, java.nio.charset.StandardCharsets.UTF_8);
+        List<String> labels = new ArrayList<>();
+        List<Integer> depths = new ArrayList<>();
+        try {
+            org.xmlpull.v1.XmlPullParser x = android.util.Xml.newPullParser();
+            x.setInput(new StringReader(body));
+            for (int e = x.next(); e != org.xmlpull.v1.XmlPullParser.END_DOCUMENT; e = x.next()) {
+                if (e != org.xmlpull.v1.XmlPullParser.START_TAG) continue;
+                StringBuilder label = new StringBuilder(x.getName());
+                for (int i = 0; i < x.getAttributeCount(); i++)
+                    label.append("\n  ").append(x.getAttributeName(i)).append(" = ").append(x.getAttributeValue(i));
+                labels.add(label.toString());
+                depths.add(x.getDepth() - 1);
+            }
+        } catch (org.xmlpull.v1.XmlPullParserException e) { toast("Broken XML: " + e.getMessage()); return; }
+        Set<Integer> folded = new HashSet<>();
+        List<Integer> shown = new ArrayList<>();
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1);
+        Runnable refresh = () -> {
+            shown.clear();
+            adapter.clear();
+            int hidden = Integer.MAX_VALUE;
+            for (int i = 0; i < labels.size(); i++) {
+                if (depths.get(i) > hidden) continue;
+                hidden = folded.contains(i) ? depths.get(i) : Integer.MAX_VALUE;
+                boolean parent = i + 1 < labels.size() && depths.get(i + 1) > depths.get(i);
+                String mark = !parent ? "   " : folded.contains(i) ? "+  " : "-  ";
+                shown.add(i);
+                adapter.add("    ".repeat(depths.get(i)) + mark + labels.get(i).replace("\n", "\n" + "    ".repeat(depths.get(i) + 1)));
+            }
+        };
+        refresh.run();
+        ListView list = new ListView(this);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((parent, v, pos, id) -> {
+            int node = shown.get(pos);
+            if (!folded.remove(node)) folded.add(node);
+            refresh.run();
+        });
+        new MaterialAlertDialogBuilder(this).setTitle(f.getName()).setView(list).setPositiveButton("Close", null).show();
+    }
+
+    private void decompile(File f) throws IOException {
+        byte[] data = Axml.read(f);
+        if (!Axml.isBinary(data)) { toast("This XML is already text"); edit(f, f); return; }
+        File out = new File(f.getParentFile(), f.getName().replaceAll("(?i)\\.xml$", "") + "_decoded.xml");
+        Tools.editor(this, out.getName(), new Axml(data).xml, out, body -> run(() ->
+                Files.write(out.toPath(), body.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+    }
+
+    private void stringList(File f) throws IOException {
+        String[] items = Axml.list(f).toArray(new String[0]);
+        new MaterialAlertDialogBuilder(this).setTitle("Strings: " + items.length)
+                .setItems(items, (d, i) -> {
+                    android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("string", items[i]));
+                    toast("Copied");
+                })
+                .setPositiveButton("Close", null).show();
+    }
+
+    private static boolean isText(String name) {
+        return name.toLowerCase(Locale.ROOT).matches(".*\\.(h|hpp|hh|hxx|c|cc|cpp|cxx|cs|java|kt|kts|py|js|ts|jsx|tsx|json|xml|txt|md|log|"
+                + "html|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|mk|cmake|mcfunction|lang|material)");
+    }
+
+    void edit(File f, File target) {
+        if (isText(f.getName()) && f.length() > 1024 * 1024) { Tools.pages(this, f); return; }
+        try {
+            byte[] bytes = Files.readAllBytes(f.toPath());
+            java.nio.charset.Charset charset = java.nio.charset.StandardCharsets.UTF_8;
+            String text;
+            try {
+                if (bytes.length > 1 && ((bytes[0] == -1 && bytes[1] == -2) || (bytes[0] == -2 && bytes[1] == -1)))
+                    charset = java.nio.charset.StandardCharsets.UTF_16;
+                text = charset.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+            } catch (java.nio.charset.CharacterCodingException e) {
+                if (!isText(f.getName())) for (byte b : bytes) if (b == 0) throw e;
+                charset = java.nio.charset.Charset.forName("windows-1251");
+                text = new String(bytes, charset);
+            }
+            java.nio.charset.Charset encoding = charset;
+            Tools.editor(this, f.getName(), text, target, body -> run(() -> {
+                Files.write(f.toPath(), body.getBytes(encoding));
+                if (!f.equals(target)) su("cat " + q(f) + " > " + q(target));
+            }));
+        } catch (IOException e) { hex(f); }
+    }
+
+    private boolean view(File f, String n) {
+        if (ImageViewer.isImage(n)) {
+            new ImageViewer(this, new ArrayList<>(Collections.singletonList(f)), 0, panes[1 - active].dir);
+            return true;
+        }
+        if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) { Player.open(this, f); return true; }
+        try {
+            View content;
+            if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) {
+                VideoView video = new VideoView(this);
+                video.setMinimumHeight(600);
+                video.setVideoPath(f.getPath());
+                MediaController controls = new MediaController(this);
+                controls.setAnchorView(video);
+                video.setMediaController(controls);
+                video.setOnPreparedListener(m -> { video.start(); controls.show(0); });
+                content = video;
+            } else if (n.matches(".*\\.(ttf|otf)")) {
+                TextView sample = new TextView(this);
+                sample.setTypeface(android.graphics.Typeface.createFromFile(f));
+                sample.setTextSize(28);
+                sample.setPadding(32, 32, 32, 32);
+                sample.setText("The quick brown fox jumps over the lazy dog\nABCDEFG abcdefg\n0123456789 !?&@");
+                content = sample;
+            } else return false;
+            new MaterialAlertDialogBuilder(this).setTitle(f.getName()).setView(content).setPositiveButton("Close", null).show();
+        } catch (Exception e) { toast("Could not open: " + e.getMessage()); }
+        return true;
+    }
+
+    private boolean settings() {
+        String[] sorts = {"name", "date", "size"}, themes = {"system", "light", "dark"};
+        String[] items = {
+                "Show hidden files: " + (showHidden ? "on" : "off"),
+                "Show dates: " + (prefs().getBoolean("dates", true) ? "on" : "off"),
+                "Sort by: " + sorts[prefs().getInt("sort", 0)],
+                "Theme: " + themes[prefs().getInt("theme", 2)],
+                "Font size: " + prefs().getInt("font", 14) + " sp",
+                "Colors: " + ACCENT_NAMES[prefs().getInt("accent", 0)],
+                "Custom su command: " + (Access.custom.isEmpty() ? "auto" : Access.custom),
+                "Request root access: " + (prefs().getBoolean("rootStart", false) ? "on" : "off"),
+                "Request shell access: " + (prefs().getBoolean("shellStart", false) ? "on" : "off"),
+                "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
+                "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
+                "Special thanks"};
+        new MaterialAlertDialogBuilder(this).setTitle("Settings  •  v" + version()).setItems(items, (d, i) -> {
+            android.content.SharedPreferences.Editor edit = prefs().edit();
+            if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
+            if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
+            if (i == 2) edit.putInt("sort", (prefs().getInt("sort", 0) + 1) % 3);
+            if (i == 3 || i == 5) {
+                boolean colors = i == 5;
+                String key = colors ? "accent" : "theme";
+                new MaterialAlertDialogBuilder(this).setTitle(colors ? "Colors (Android 12+)" : "Theme")
+                        .setSingleChoiceItems(colors ? ACCENT_NAMES : themes, prefs().getInt(key, colors ? 0 : 2), (x, choice) -> {
+                            prefs().edit().putInt(key, choice).apply();
+                            x.dismiss();
+                            if (colors) recreate(); else getDelegate().setLocalNightMode(nightMode(choice));
+                        }).show();
+                return;
+            }
+            if (i == 4) edit.putInt("font", prefs().getInt("font", 14) >= 20 ? 12 : prefs().getInt("font", 14) + 1);
+            if (i == 6) { suDialog(); return; }
+            if (i == 7) accessDialog("rootStart", "Request root access",
+                    "Request root permissions at startup. Restart the app after changing this option.");
+            if (i == 8) accessDialog("shellStart", "Request shell access",
+                    "If root access is not obtained at startup, the app will try to use Shizuku to get shell access. "
+                            + "Restart the app after changing this option.");
+            if (i == 9) { spaceDialog(); return; }
+            if (i == 11) { specialThanks(); return; }
+            if (i == 10) {
+                boolean on = !prefs().getBoolean("snow", true);
+                prefs().edit().putBoolean("snow", on).apply();
+                snow.setVisibility(on ? View.VISIBLE : View.GONE);
+                settings();
+                return;
+            }
+            if (i >= 7) return;
+            edit.apply();
+            if (i == 4) { recreate(); return; }
+            reload();
+            settings();
+        }).setPositiveButton("Close", null).show();
+        return true;
+    }
+
+    private void hex(File f) {
     
