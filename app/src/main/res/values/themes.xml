@@ -1,10 +1,30 @@
 <resources>
   <style name="App" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
-    <item name="android:statusBarColor">?attr/colorSurface</item>
-    <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
-    <item name="materialAlertDialogTheme">@style/AnimatedDialog</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="materialAlertDialogTheme">@style/App.Dialog</item>
+    <item name="bottomSheetDialogTheme">@style/App.BottomSheet</item>
   </style>
-  <style name="AnimatedDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+
+  <style name="App.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
     <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
+  </style>
+
+  <style name="App.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+    <item name="bottomSheetStyle">@style/App.BottomSheet.Modal</item>
+  </style>
+
+  <style name="App.BottomSheet.Modal" parent="Widget.Material3.BottomSheet.Modal">
+    <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+    <item name="shapeAppearanceOverlay">@style/App.Shape.Top28</item>
+  </style>
+
+  <style name="App.Shape.Top28" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSizeTopLeft">28dp</item>
+    <item name="cornerSizeTopRight">28dp</item>
+    <item name="cornerSizeBottomLeft">0dp</item>
+    <item name="cornerSizeBottomRight">0dp</item>
   </style>
 </resources>
