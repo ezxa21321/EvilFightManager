@@ -176,7 +176,7 @@ public class MainActivity extends AppCompatActivity {
         else if (n.matches(".*\\.(png|jpe?g|webp|gif|bmp|heic|svg)")) { image = R.drawable.ic_image; tile = 0xFF26A69A; }
         else if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) { image = R.drawable.ic_audio; tile = 0xFFEC407A; }
         else if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) { image = R.drawable.ic_video; tile = 0xFFEF5350; }
-        else if (n.matches(".*\\.(zip|jar|rar|cbr|cbz|7z|tar|tgz|tbz2|txz|gz|bz2|xz|aar|war|epub|apks|xapk)")) { image = R.drawable.ic_archive; tile = 0xFF8D6E63; }
+        else if (n.matches(".*\\.(mcpack|mcaddon|mcworld|mctemplate|zip|jar|rar|cbr|cbz|7z|tar|tgz|tbz2|txz|gz|bz2|xz|aar|war|epub|apks|xapk)")) { image = R.drawable.ic_archive; tile = 0xFF8D6E63; }
         else if (n.endsWith(".apk")) { image = R.drawable.ic_apk; tile = 0xFF43A047; }
         else if (n.endsWith(".dex")) { image = R.drawable.ic_dex; tile = 0xFF2E7D32; }
         else if (n.endsWith(".arsc")) { image = R.drawable.ic_archive; tile = 0xFFFB8C00; }
@@ -567,7 +567,7 @@ public class MainActivity extends AppCompatActivity {
                                     .setMessage(out).setPositiveButton("Close", null).show());
                         });
                     }).show();
-        } else if (f.length() > 1024 * 1024) {
+        } else if (f.length() > 1024 * 1024 && !isText(n)) {
             hex(f);
         } else edit(f, f);
     }
@@ -651,16 +651,26 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton("Close", null).show();
     }
 
+    /** Source code and other text files never go to the HEX viewer. */
+    private static boolean isText(String name) {
+        return name.toLowerCase(Locale.ROOT).matches(".*\\.(h|hpp|hh|hxx|c|cc|cpp|cxx|cs|java|kt|kts|py|js|ts|jsx|tsx|json|xml|txt|md|log|"
+                + "html|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|mk|cmake|mcfunction|lang|material)");
+    }
+
     void edit(File f, File target) {
+        if (isText(f.getName()) && f.length() > 1024 * 1024) { Tools.pages(this, f); return; }
         try {
             byte[] bytes = Files.readAllBytes(f.toPath());
             java.nio.charset.Charset charset = java.nio.charset.StandardCharsets.UTF_8;
             String text;
             try {
+                // a byte order mark means UTF-16, which strict UTF-8 would reject
+                if (bytes.length > 1 && ((bytes[0] == -1 && bytes[1] == -2) || (bytes[0] == -2 && bytes[1] == -1)))
+                    charset = java.nio.charset.StandardCharsets.UTF_16;
                 text = charset.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
             } catch (java.nio.charset.CharacterCodingException e) {
                 // zero bytes mean a binary file; otherwise it is most likely an old Cyrillic text
-                for (byte b : bytes) if (b == 0) throw e;
+                if (!isText(f.getName())) for (byte b : bytes) if (b == 0) throw e;
                 charset = java.nio.charset.Charset.forName("windows-1251");
                 text = new String(bytes, charset);
             }
@@ -718,7 +728,7 @@ public class MainActivity extends AppCompatActivity {
                 "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
                 "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
                 "Special thanks"};
-        new MaterialAlertDialogBuilder(this).setTitle("Settings").setItems(items, (d, i) -> {
+        new MaterialAlertDialogBuilder(this).setTitle("Settings  •  v" + version()).setItems(items, (d, i) -> {
             android.content.SharedPreferences.Editor edit = prefs().edit();
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
@@ -826,6 +836,11 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(SeekBar view) { }
             @Override public void onStopTrackingTouch(SeekBar view) { }
         });
+    }
+
+    private String version() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return "?"; }
     }
 
     private void specialThanks() {

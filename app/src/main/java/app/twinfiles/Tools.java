@@ -167,6 +167,36 @@ final class Tools {
         while (m.find()) text.setSpan(new ForegroundColorSpan(color), m.start(), m.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
+    /** Read-only viewer for text files too big to edit: 64 KB per page. */
+    static void pages(MainActivity a, File f) {
+        final int size = 64 * 1024;
+        int count = (int) Math.max(1, (f.length() + size - 1) / size);
+        int[] page = {0};
+        TextView text = new TextView(a);
+        text.setTypeface(android.graphics.Typeface.MONOSPACE);
+        text.setTextSize(12);
+        text.setTextIsSelectable(true);
+        text.setPadding(32, 16, 32, 16);
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(text);
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(a).setTitle(f.getName()).setView(scroll)
+                .setNeutralButton("Previous", null).setNegativeButton("Next", null).setPositiveButton("Close", null).show();
+        Runnable load = () -> {
+            try (RandomAccessFile file = new RandomAccessFile(f, "r")) {
+                file.seek((long) page[0] * size);
+                byte[] buffer = new byte[size];
+                int read = Math.max(0, file.read(buffer));
+                text.setText(new String(buffer, 0, read, StandardCharsets.UTF_8));
+                dialog.setTitle(f.getName() + "  (" + (page[0] + 1) + "/" + count + ")");
+                scroll.scrollTo(0, 0);
+            } catch (IOException e) { a.toast(e.getMessage()); }
+        };
+        // set after show() so that paging does not close the window
+        dialog.getButton(-3).setOnClickListener(v -> { if (page[0] > 0) { page[0]--; load.run(); } });
+        dialog.getButton(-2).setOnClickListener(v -> { if (page[0] < count - 1) { page[0]++; load.run(); } });
+        load.run();
+    }
+
     static void viewZip(MainActivity a, File f) {
         try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(f)) {
             List<String> names = new ArrayList<>();

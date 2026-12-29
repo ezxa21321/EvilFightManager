@@ -18,7 +18,7 @@ final class Arc {
     private static Map<String, Item> cached;
 
     static boolean isArchive(String name) {
-        return name.toLowerCase(Locale.ROOT).matches(".*\\.(zip|apk|jar|apks|xapk|aar|war|ear|epub|docx|xlsx|pptx|odt|ods|odp|cbz|ipa|rar|cbr|7z|tar|tgz|tbz2|txz|gz|bz2|xz)");
+        return name.toLowerCase(Locale.ROOT).matches(".*\\.(mcpack|mcaddon|mcworld|mctemplate|zip|apk|jar|apks|xapk|aar|war|ear|epub|docx|xlsx|pptx|odt|ods|odp|cbz|ipa|rar|cbr|7z|tar|tgz|tbz2|txz|gz|bz2|xz)");
     }
 
     /** The archive file that is the path itself or one of its parents, or null. */
