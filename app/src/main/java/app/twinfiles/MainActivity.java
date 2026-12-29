@@ -43,8 +43,6 @@ public class MainActivity extends AppCompatActivity {
         View build(int index) {
             list = new ListView(MainActivity.this);
             list.setDivider(null);
-            list.setClipToOutline(true);
-            list.setPadding(dp(2), dp(6), dp(2), dp(6));
             list.setAdapter(adapter);
             list.setOnTouchListener((v, e) -> { activate(index); return false; });
             list.setOnItemClickListener((parent, v, pos, id) -> {
@@ -169,42 +167,37 @@ public class MainActivity extends AppCompatActivity {
     private View row(File f) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(56));
-        row.setPadding(dp(6), dp(6), dp(4), dp(6));
+        row.setPadding(dp(5), dp(4), dp(4), dp(4));
         ImageView icon = new ImageView(this);
         String n = f == null ? "" : f.getName().toLowerCase(Locale.ROOT);
-        int image = R.drawable.ic_file;
-        if (f == null || isDir(f)) { image = R.drawable.ic_folder; }
-        else if (n.matches(".*\\.(png|jpe?g|webp|gif|bmp|heic|svg)")) { image = R.drawable.ic_image; }
-        else if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) { image = R.drawable.ic_audio; }
-        else if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) { image = R.drawable.ic_video; }
-        else if (n.matches(".*\\.(mcpack|mcaddon|mcworld|mctemplate|zip|jar|rar|cbr|cbz|7z|tar|tgz|tbz2|txz|gz|bz2|xz|aar|war|epub|apks|xapk)")) { image = R.drawable.ic_archive; }
-        else if (n.endsWith(".apk")) { image = R.drawable.ic_apk; }
-        else if (n.endsWith(".dex")) { image = R.drawable.ic_dex; }
-        else if (n.endsWith(".arsc")) { image = R.drawable.ic_archive; }
-        else if (n.endsWith(".xml")) { image = R.drawable.ic_xml; }
-        else if (n.matches(".*\\.(java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|py|js|jsx|ts|tsx|json|html|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|pro|cmake|mk|glsl|vert|frag)")) { image = R.drawable.ic_code; }
-        boolean folder = image == R.drawable.ic_folder;
-        boolean media = image == R.drawable.ic_audio || image == R.drawable.ic_video || image == R.drawable.ic_image;
-        int fill = folder ? com.google.android.material.R.attr.colorPrimaryContainer
-                : media ? com.google.android.material.R.attr.colorTertiaryContainer : com.google.android.material.R.attr.colorSecondaryContainer;
-        int ink = folder ? com.google.android.material.R.attr.colorOnPrimaryContainer
-                : media ? com.google.android.material.R.attr.colorOnTertiaryContainer : com.google.android.material.R.attr.colorOnSecondaryContainer;
-        icon.setBackground(Md3.surface(this, fill, folder ? 12 : 20));
-        icon.setClipToOutline(true);
+        int image = R.drawable.ic_file, tile = 0xFF607D8B;
+        if (f == null || isDir(f)) { image = R.drawable.ic_folder;
+            tile = color(com.google.android.material.R.attr.colorPrimaryContainer); }
+        else if (n.matches(".*\\.(png|jpe?g|webp|gif|bmp|heic|svg)")) { image = R.drawable.ic_image; tile = 0xFF26A69A; }
+        else if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) { image = R.drawable.ic_audio; tile = 0xFFEC407A; }
+        else if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) { image = R.drawable.ic_video; tile = 0xFFEF5350; }
+        else if (n.matches(".*\\.(mcpack|mcaddon|mcworld|mctemplate|zip|jar|rar|cbr|cbz|7z|tar|tgz|tbz2|txz|gz|bz2|xz|aar|war|epub|apks|xapk)")) { image = R.drawable.ic_archive; tile = 0xFF8D6E63; }
+        else if (n.endsWith(".apk")) { image = R.drawable.ic_apk; tile = 0xFF43A047; }
+        else if (n.endsWith(".dex")) { image = R.drawable.ic_dex; tile = 0xFF2E7D32; }
+        else if (n.endsWith(".arsc")) { image = R.drawable.ic_archive; tile = 0xFFFB8C00; }
+        else if (n.endsWith(".xml")) { image = R.drawable.ic_xml; tile = 0xFF7E57C2; }
+        else if (n.matches(".*\\.(java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|py|js|jsx|ts|tsx|json|html|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|pro|cmake|mk|glsl|vert|frag)")) { image = R.drawable.ic_code; tile = 0xFF1E88E5; }
+        android.graphics.drawable.GradientDrawable back = new android.graphics.drawable.GradientDrawable();
+        back.setColor(tile);
+        back.setCornerRadius(dp(12));
+        icon.setBackground(back);
         icon.setImageResource(image);
-        icon.setColorFilter(color(ink));
+        icon.setColorFilter(f == null || isDir(f)
+                ? color(com.google.android.material.R.attr.colorOnPrimaryContainer) : 0xFFFFFFFF);
         icon.setPadding(dp(8), dp(8), dp(8), dp(8));
         if (!rootMode && f != null && !isDir(f)) Thumbs.load(icon, f);
-        row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        row.addView(icon, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout text = new LinearLayout(this);
         text.setOrientation(LinearLayout.VERTICAL);
         text.setPadding(dp(6), 0, 0, 0);
-        TextView name = new com.google.android.material.textview.MaterialTextView(this);
+        TextView name = new TextView(this);
         name.setText(f == null ? ".." : f.getName());
-        name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall);
-        name.setTextColor(color(com.google.android.material.R.attr.colorOnSurface));
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        name.setTextSize(14);
         name.setMaxLines(2);
         text.addView(name);
         if (f != null) {
@@ -212,10 +205,10 @@ public class MainActivity extends AppCompatActivity {
                     ? new java.text.SimpleDateFormat("yy-MM-dd HH:mm", Locale.US).format(new Date(time(f))) : "";
             if (!isDir(f) && size(f) >= 0) details += "  " + android.text.format.Formatter.formatShortFileSize(this, size(f));
             if (!details.isEmpty()) {
-                TextView date = new com.google.android.material.textview.MaterialTextView(this);
+                TextView date = new TextView(this);
                 date.setText(details.trim());
-                date.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
-                date.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+                date.setTextSize(11);
+                date.setAlpha(0.6f);
                 text.addView(date);
             }
         }
@@ -247,13 +240,7 @@ public class MainActivity extends AppCompatActivity {
                     (stat.getTotalBytes() - stat.getAvailableBytes()) / 1e9, stat.getTotalBytes() / 1e9);
         } catch (IllegalArgumentException ignored) { }
         bar.setSubtitle("Folders: " + folders + "  Files: " + (pane.files.size() - folders) + memory);
-        for (int i = 0; i < 2; i++) {
-            android.graphics.drawable.GradientDrawable bg = Md3.surface(this, i == active
-                    ? com.google.android.material.R.attr.colorSurfaceContainer
-                    : com.google.android.material.R.attr.colorSurfaceContainerLow, 20);
-            if (i == active) bg.setStroke(dp(1), color(com.google.android.material.R.attr.colorPrimary));
-            panes[i].list.setBackground(bg);
-        }
+        for (int i = 0; i < 2; i++) panes[i].list.setBackgroundColor(i == active ? 0x18888888 : 0);
     }
 
     @Override protected void attachBaseContext(android.content.Context base) {
@@ -272,10 +259,9 @@ public class MainActivity extends AppCompatActivity {
         showHidden = prefs().getBoolean("hidden", false);
         Access.custom = prefs().getString("su", "");
         LinearLayout screen = new LinearLayout(this);
-        screen.setBackgroundColor(color(com.google.android.material.R.attr.colorSurface));
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setFitsSystemWindows(true);
-        bar = Md3.toolbar(this);
+        bar = new MaterialToolbar(this);
         bar.setTitleTextAppearance(this, com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
         bar.setNavigationIcon(R.drawable.ic_menu);
         bar.setNavigationOnClickListener(v -> places());
@@ -299,9 +285,7 @@ public class MainActivity extends AppCompatActivity {
             panes[i] = new Pane();
             if (rootMode) panes[i].root = new File("/");
             if (state != null) panes[i].dir = new File(state.getString("dir" + i, panes[i].dir.getPath()));
-            LinearLayout.LayoutParams column = new LinearLayout.LayoutParams(0, -1, 1);
-            column.setMargins(dp(i == 0 ? 6 : 3), dp(4), dp(i == 0 ? 3 : 6), dp(8));
-            row.addView(panes[i].build(i), column);
+            row.addView(panes[i].build(i), new LinearLayout.LayoutParams(0, -1, 1));
         }
         screen.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
         String[] labels = {"Back", "Next", "New", "Sync", "Up"};
@@ -320,13 +304,6 @@ public class MainActivity extends AppCompatActivity {
                     ? com.google.android.material.R.attr.materialIconButtonFilledTonalStyle
                     : com.google.android.material.R.attr.materialIconButtonStyle);
             button.setIconResource(icons[i]);
-            button.setIconSize(dp(24));
-            button.setTooltipText(labels[i]);
-            if (i == 2) {
-                button.setCornerRadius(dp(16));
-                button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorPrimaryContainer)));
-                button.setIconTint(android.content.res.ColorStateList.valueOf(color(com.google.android.material.R.attr.colorOnPrimaryContainer)));
-            }
             button.setIconPadding(0);
             button.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
             button.setPadding(0, 0, 0, 0);
@@ -440,12 +417,12 @@ public class MainActivity extends AppCompatActivity {
 
     /** Lets the user type any path for the active pane. */
     private void pathDialog() {
-        EditText input = new com.google.android.material.textfield.TextInputEditText(this);
+        EditText input = new EditText(this);
         input.setSingleLine();
         input.setText(panes[active].dir.getPath());
         input.setSelectAllOnFocus(false);
         input.setSelection(input.length());
-        new MaterialAlertDialogBuilder(this).setTitle("Go to path").setView(Md3.field(input, null, 24))
+        new MaterialAlertDialogBuilder(this).setTitle("Go to path").setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Go", (d, w) -> openPath(input.getText().toString().trim())).show();
     }
@@ -723,7 +700,7 @@ public class MainActivity extends AppCompatActivity {
                 video.setOnPreparedListener(m -> { video.start(); controls.show(0); });
                 content = video;
             } else if (n.matches(".*\\.(ttf|otf)")) {
-                TextView sample = new com.google.android.material.textview.MaterialTextView(this);
+                TextView sample = new TextView(this);
                 sample.setTypeface(android.graphics.Typeface.createFromFile(f));
                 sample.setTextSize(28);
                 sample.setPadding(32, 32, 32, 32);
@@ -802,7 +779,7 @@ public class MainActivity extends AppCompatActivity {
                 if (i % 8 == 0) out.append(String.format("\n%08X  ", i));
                 out.append(String.format("%02X ", data[i] & 0xFF));
             }
-            TextView text = new com.google.android.material.textview.MaterialTextView(this);
+            TextView text = new TextView(this);
             text.setTypeface(android.graphics.Typeface.MONOSPACE);
             text.setText(out);
             ScrollView scroll = new ScrollView(this);
@@ -841,20 +818,23 @@ public class MainActivity extends AppCompatActivity {
     /** Slider from 6 to 30 dp with a live preview; Cancel restores the old value. */
     private void spaceDialog() {
         int old = prefs().getInt("barSpace", 6);
-        com.google.android.material.slider.Slider slider = new com.google.android.material.slider.Slider(this);
-        slider.setValueFrom(6); slider.setValueTo(30); slider.setStepSize(1); slider.setValue(old);
-        slider.setContentDescription("Space before toolbar");
-        FrameLayout holder = new FrameLayout(this);
-        holder.setPadding(dp(16), dp(8), dp(16), dp(8));
-        holder.addView(slider, -1, -2);
+        SeekBar slider = new SeekBar(this);
+        slider.setMin(6);
+        slider.setMax(30);
+        slider.setProgress(old);
+        slider.setPadding(dp(32), dp(24), dp(32), dp(8));
         androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle("Space before toolbar: " + old + " dp").setView(holder)
+                .setTitle("Space before toolbar: " + old + " dp").setView(slider)
                 .setNegativeButton("Cancel", (d, w) -> barSpace(old))
-                .setPositiveButton("Save", (d, w) -> prefs().edit().putInt("barSpace", (int) slider.getValue()).apply())
+                .setPositiveButton("Save", (d, w) -> prefs().edit().putInt("barSpace", slider.getProgress()).apply())
                 .setOnCancelListener(d -> barSpace(old)).show();
-        slider.addOnChangeListener((view, value, fromUser) -> {
-            dialog.setTitle("Space before toolbar: " + (int) value + " dp");
-            barSpace((int) value);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int value, boolean fromUser) {
+                dialog.setTitle("Space before toolbar: " + value + " dp");
+                barSpace(value);
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) { }
+            @Override public void onStopTrackingTouch(SeekBar view) { }
         });
     }
 
@@ -878,15 +858,15 @@ public class MainActivity extends AppCompatActivity {
         });
         avatar.setClipToOutline(true);
         box.addView(avatar, new LinearLayout.LayoutParams(dp(128), dp(128)));
-        TextView name = new com.google.android.material.textview.MaterialTextView(this);
+        TextView name = new TextView(this);
         name.setText("ezxa21321");
-        name.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleLarge);
+        name.setTextSize(22);
         name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         name.setPadding(0, dp(16), 0, dp(4));
         box.addView(name);
-        TextView role = new com.google.android.material.textview.MaterialTextView(this);
+        TextView role = new TextView(this);
         role.setText("Idea, testing and feedback");
-        role.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        role.setAlpha(0.7f);
         box.addView(role);
         new MaterialAlertDialogBuilder(this).setTitle("Special thanks").setView(box)
                 .setPositiveButton("Close", null).show();
@@ -897,13 +877,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void suDialog() {
-        EditText input = new com.google.android.material.textfield.TextInputEditText(this);
+        EditText input = new EditText(this);
         input.setSingleLine();
         input.setText(Access.custom);
         input.setHint("auto");
         new MaterialAlertDialogBuilder(this).setTitle("Custom su command")
                 .setMessage("The command used to request root access. Leave empty to detect it automatically.")
-                .setView(Md3.field(input, null, 24)).setNegativeButton("Cancel", null)
+                .setView(input).setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (d, w) -> {
                     Access.custom = input.getText().toString().trim();
                     prefs().edit().putString("su", Access.custom).apply();
@@ -1070,9 +1050,9 @@ public class MainActivity extends AppCompatActivity {
     interface Name { void accept(String s); }
 
     void ask(String title, String initial, Name done) {
-        EditText input = new com.google.android.material.textfield.TextInputEditText(this);
+        EditText input = new EditText(this);
         input.setText(initial);
-        new MaterialAlertDialogBuilder(this).setTitle(title).setView(Md3.field(input, null, 24))
+        new MaterialAlertDialogBuilder(this).setTitle(title).setView(input)
                 .setPositiveButton("OK", (d, w) -> {
                     String s = input.getText().toString().trim();
                     if (!s.isEmpty() && !s.contains("/") && !s.equals(".") && !s.equals("..")) done.accept(s);

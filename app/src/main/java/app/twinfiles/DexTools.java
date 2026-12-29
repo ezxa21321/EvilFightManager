@@ -178,9 +178,9 @@ final class DexTools {
     private interface Change { void apply(String value) throws IOException; }
 
     private static void replace(MainActivity a, String old, Change change) {
-        EditText input = new com.google.android.material.textfield.TextInputEditText(a);
+        EditText input = new EditText(a);
         input.setText(old);
-        new MaterialAlertDialogBuilder(a).setTitle("Edit string").setView(Md3.field(input, null, 24))
+        new MaterialAlertDialogBuilder(a).setTitle("Edit string").setView(input)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save", (d, w) -> {
                     try { change.apply(input.getText().toString()); a.toast("Saved"); }
@@ -191,7 +191,7 @@ final class DexTools {
     private static void picker(MainActivity a, String title, List<String> all, IntConsumer tap) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        EditText filter = new com.google.android.material.textfield.TextInputEditText(a);
+        EditText filter = new EditText(a);
         filter.setHint("Filter");
         ListView list = new ListView(a);
         List<Integer> shown = new ArrayList<>();
@@ -212,7 +212,7 @@ final class DexTools {
             public void onTextChanged(CharSequence s, int x, int y, int z) { }
             public void afterTextChanged(Editable s) { refresh.run(); }
         });
-        box.addView(Md3.field(filter, "Filter", 12));
+        box.addView(filter);
         box.addView(list);
         refresh.run();
         new MaterialAlertDialogBuilder(a).setTitle(title).setView(box).setPositiveButton("Close", null).show();
