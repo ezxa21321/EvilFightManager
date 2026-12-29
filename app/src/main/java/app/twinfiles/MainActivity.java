@@ -789,8 +789,7 @@ public class MainActivity extends AppCompatActivity {
         tv.setText(text);
         tv.setTextSize(13);
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        tv.setTextColor(color(com.google.android.material.R.attr.colorO
-                tv.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        tv.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(16);
         parent.addView(tv, lp);
