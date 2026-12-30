@@ -1048,8 +1048,8 @@ public class MainActivity extends AppCompatActivity {
         byte[] data = Axml.read(f);
         if (!Axml.isBinary(data)) { toast("This XML is already text"); edit(f, f); return; }
         File out = new File(f.getParentFile(), f.getName().replaceAll("(?i)\\.xml$", "") + "_decoded.xml");
-        Tools.editor(this, out.getName(), new Axml(data).xml, out, body -> run(() ->
-                Files.write(out.toPath(), body.getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        Editor.open(this, out.getName(), new Axml(data).xml, out, null, java.nio.charset.StandardCharsets.UTF_8,
+                (body, charset, done) -> run(() -> Files.write(out.toPath(), body.getBytes(charset)), done));
     }
 
     private void stringList(File f) throws IOException {
@@ -1083,11 +1083,10 @@ public class MainActivity extends AppCompatActivity {
                 charset = java.nio.charset.Charset.forName("windows-1251");
                 text = new String(bytes, charset);
             }
-            java.nio.charset.Charset encoding = charset;
-            Tools.editor(this, f.getName(), text, target, body -> run(() -> {
+            Editor.open(this, f.getName(), text, target, f, charset, (body, encoding, done) -> run(() -> {
                 Files.write(f.toPath(), body.getBytes(encoding));
                 if (!f.equals(target)) su("cat " + q(f) + " > " + q(target));
-            }));
+            }, done));
         } catch (IOException e) { hex(f); }
     }
 

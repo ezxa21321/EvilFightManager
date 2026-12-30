@@ -159,7 +159,20 @@ final class Lint {
             return starts = found;
         }
 
+        @Override protected void onSelectionChanged(int start, int end) {
+            super.onSelectionChanged(start, end);
+            invalidate();
+        }
+
         @Override protected void onDraw(Canvas canvas) {
+            // the line with the cursor is tinted, under the text
+            int cursor = getSelectionStart();
+            if (getLayout() != null && cursor >= 0) {
+                int row = getLayout().getLineForOffset(cursor);
+                paint.setColor((getCurrentTextColor() & 0xFFFFFF) | 0x12000000);
+                canvas.drawRect(0, getTotalPaddingTop() + getLayout().getLineTop(row), getWidth(),
+                        getTotalPaddingTop() + getLayout().getLineBottom(row), paint);
+            }
             super.onDraw(canvas);
             android.text.Layout layout = getLayout();
             Rect clip = new Rect();
