@@ -25,7 +25,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean busy, rootMode, showHidden, askedStorage;
     private int active;
     private Snow snow;
-    private static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean blue", "Forest green", "Sakura pink", "Sunset orange"};
+    static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean blue", "Forest green", "Sakura pink", "Sunset orange"};
     private static final int[] ACCENTS = {0, 0xFF1565C0, 0xFF2E7D32, 0xFFD81B60, 0xFFEF6C00};
     private final Map<File, Arc.Item> virtual = new HashMap<>();
     private final Set<File> rootDirs = new HashSet<>();
@@ -177,7 +177,7 @@ public class MainActivity extends AppCompatActivity {
 
     private android.content.SharedPreferences prefs() { return getPreferences(MODE_PRIVATE); }
 
-    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
     private int color(int attribute) {
         return com.google.android.material.color.MaterialColors.getColor(this, attribute, 0xFF888888);
@@ -311,6 +311,9 @@ public class MainActivity extends AppCompatActivity {
         if (accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
                 new com.google.android.material.color.DynamicColorsOptions.Builder()
                         .setContentBasedSource(ACCENTS[accent]).build());
+        if (prefs().getBoolean("black", false) && (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
+            getTheme().applyStyle(R.style.Black, true);
         showHidden = prefs().getBoolean("hidden", false);
         Access.custom = prefs().getString("su", "");
 
@@ -843,7 +846,7 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < 2; i++) state.putString("dir" + i, panes[i].dir.getPath());
     }
 
-    private static int nightMode(int choice) { return choice == 0 ? -1 : choice == 1 ? 1 : 2; }
+    static int nightMode(int choice) { return choice == 0 ? -1 : choice == 1 ? 1 : 2; }
 
     private void places() { goToSheet(active); }
 
@@ -903,11 +906,13 @@ public class MainActivity extends AppCompatActivity {
             if (kind.matches(".*\\.(apk|apks|xapk)")) items.add("Install");
             if (kind.endsWith(".apk")) items.add("Sign");
         }
+        if (!rootMode && src.isFile()) items.add(kind.endsWith(".age") ? "Decrypt" : "Encrypt");
         new MaterialAlertDialogBuilder(this).setTitle(src.getName()).setItems(items.toArray(new String[0]), (d, which) -> {
             if (which == 5) { detailsSheet(src, otherDir); return; }
             if (which >= 6) {
                 String choice = items.get(which);
-                if (choice.equals("Install")) install(src);
+                if (choice.endsWith("crypt")) Screens.age(this, src, otherDir, choice.equals("Encrypt"));
+                else if (choice.equals("Install")) install(src);
                 else if (choice.equals("Sign")) Tools.sign(this, src);
                 else run(() -> {
                     File out = new File(otherDir, src.getName() + "_files");
@@ -949,6 +954,10 @@ public class MainActivity extends AppCompatActivity {
                 if (ImageViewer.isImage(other.getName()) && !isDir(other)) images.add(other);
             if (!images.contains(f)) images = new ArrayList<>(Collections.singletonList(f));
             new ImageViewer(this, images, images.indexOf(f), otherDir);
+            return;
+        }
+        if (!rootMode && f.isFile() && f.getName().toLowerCase(Locale.ROOT).endsWith(".age")) {
+            Screens.age(this, f, otherDir, false);
             return;
         }
         File archive = rootMode ? null : Arc.find(f);
@@ -1152,12 +1161,8 @@ public class MainActivity extends AppCompatActivity {
                 video.setOnPreparedListener(m -> { video.start(); controls.show(0); });
                 content = video;
             } else if (n.matches(".*\\.(ttf|otf)")) {
-                TextView sample = new TextView(this);
-                sample.setTypeface(android.graphics.Typeface.createFromFile(f));
-                sample.setTextSize(28);
-                sample.setPadding(32, 32, 32, 32);
-                sample.setText("The quick brown fox jumps over the lazy dog\nABCDEFG abcdefg\n0123456789 !?&@");
-                content = sample;
+                Screens.font(this, f);
+                return true;
             } else return false;
             new MaterialAlertDialogBuilder(this).setTitle(f.getName()).setView(content).setPositiveButton("Close", null).show();
         } catch (Exception e) { toast("Could not open: " + e.getMessage()); }
@@ -1165,12 +1170,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean settings() {
-        String[] sorts = {"name", "date", "size"}, themes = {"system", "light", "dark"};
+        String[] sorts = {"name", "date", "size"};
         String[] items = {
                 "Show hidden files: " + (showHidden ? "on" : "off"),
                 "Show dates: " + (prefs().getBoolean("dates", true) ? "on" : "off"),
                 "Sort by: " + sorts[prefs().getInt("sort", 0)],
-                "Theme: " + themes[prefs().getInt("theme", 2)],
+                "Appearance",
                 "Font size: " + prefs().getInt("font", 14) + " sp",
                 "Colors: " + ACCENT_NAMES[prefs().getInt("accent", 0)],
                 "Custom su command: " + (Access.custom.isEmpty() ? "auto" : Access.custom),
@@ -1184,17 +1189,7 @@ public class MainActivity extends AppCompatActivity {
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
             if (i == 2) edit.putInt("sort", (prefs().getInt("sort", 0) + 1) % 3);
-            if (i == 3 || i == 5) {
-                boolean colors = i == 5;
-                String key = colors ? "accent" : "theme";
-                new MaterialAlertDialogBuilder(this).setTitle(colors ? "Colors (Android 12+)" : "Theme")
-                        .setSingleChoiceItems(colors ? ACCENT_NAMES : themes, prefs().getInt(key, colors ? 0 : 2), (x, choice) -> {
-                            prefs().edit().putInt(key, choice).apply();
-                            x.dismiss();
-                            if (colors) recreate(); else getDelegate().setLocalNightMode(nightMode(choice));
-                        }).show();
-                return;
-            }
+            if (i == 3 || i == 5) { Screens.appearance(this); return; }
             if (i == 4) edit.putInt("font", prefs().getInt("font", 14) >= 20 ? 12 : prefs().getInt("font", 14) + 1);
             if (i == 6) { suDialog(); return; }
             if (i == 7) accessDialog("rootStart", "Request root access",

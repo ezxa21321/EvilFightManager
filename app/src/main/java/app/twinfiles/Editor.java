@@ -156,7 +156,7 @@ final class Editor {
         scroll = new ScrollView(a);
         scroll.setFillViewport(true);
         input = new Lint.Editor(a);
-        input.setTypeface(Typeface.MONOSPACE);
+        input.setTypeface(Screens.face(input.getContext(), "editorFont"));
         input.setTextSize(13);
         input.setTextColor(color(com.google.android.material.R.attr.colorOnSurface));
         input.setGravity(Gravity.TOP);
@@ -1018,7 +1018,7 @@ final class Editor {
             for (int i = 0; i < rows.size() && i < 500; i++) {
                 String line = rows.get(i);
                 TextView view = text(line.substring(1), 12, color(com.google.android.material.R.attr.colorOnSurface));
-                view.setTypeface(Typeface.MONOSPACE);
+                view.setTypeface(Screens.face(view.getContext(), "editorFont"));
                 view.setPadding(dp(8), dp(2), dp(8), dp(2));
                 if (line.charAt(0) == '-') view.setBackgroundColor(0x44E5484D);
                 if (line.charAt(0) == '+') view.setBackgroundColor(0x4430A46C);

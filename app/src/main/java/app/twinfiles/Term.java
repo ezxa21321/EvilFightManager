@@ -33,7 +33,7 @@ final class Term {
         prompt = mono(a);
         prompt.setText(root ? "# " : "$ ");
         EditText input = new EditText(a);
-        input.setTypeface(Typeface.MONOSPACE);
+        input.setTypeface(Screens.face(input.getContext(), "termFont"));
         input.setTextSize(13);
         input.setTextColor(Color.WHITE);
         input.setBackground(null);
@@ -107,7 +107,7 @@ final class Term {
 
     private static TextView mono(MainActivity a) {
         TextView t = new TextView(a);
-        t.setTypeface(Typeface.MONOSPACE);
+        t.setTypeface(Screens.face(t.getContext(), "termFont"));
         t.setTextSize(13);
         t.setTextColor(Color.WHITE);
         return t;
