@@ -404,6 +404,7 @@ public class MainActivity extends AppCompatActivity {
         stage.addView(snow);
         new IslandView(this).attach(screen);
         setContentView(stage);
+        showLoadingOverlay(stage);
 
         if (state == null) requestAccess();
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -422,6 +423,42 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
+    }
+
+    /** Short, non-blocking startup animation. Falls back safely if the GIF cannot be decoded. */
+    private void showLoadingOverlay(FrameLayout stage) {
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Color.WHITE);
+        overlay.setClickable(true);
+        overlay.setFocusable(true);
+
+        ImageView image = new ImageView(this);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams imageLp = new FrameLayout.LayoutParams(
+                dp(300), dp(300), Gravity.CENTER);
+        overlay.addView(image, imageLp);
+        stage.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+
+        try {
+            android.graphics.drawable.Drawable drawable =
+                    android.graphics.ImageDecoder.decodeDrawable(
+                            android.graphics.ImageDecoder.createSource(getResources(), R.drawable.loading));
+            image.setImageDrawable(drawable);
+            if (drawable instanceof android.graphics.drawable.AnimatedImageDrawable) {
+                android.graphics.drawable.AnimatedImageDrawable animated =
+                        (android.graphics.drawable.AnimatedImageDrawable) drawable;
+                animated.setRepeatCount(android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE);
+                animated.start();
+            }
+        } catch (Exception ignored) {
+            // Keep the app usable even if an image decoder/resource fails.
+        }
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            overlay.animate().alpha(0f).setDuration(260).withEndAction(() -> {
+                if (overlay.getParent() == stage) stage.removeView(overlay);
+            }).start();
+        }, 2200);
     }
 
     /** MD3 "Go to" bottom sheet with breadcrumbs, path input, storage bar, bookmarks & recent. */
