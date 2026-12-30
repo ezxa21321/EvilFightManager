@@ -30,14 +30,24 @@ final class Screens {
             p.edit().putBoolean("black", on).apply();
             a.recreate();
         });
-        label(box, "Colors (Android 12+)");
-        for (int i = 0; i < MainActivity.ACCENT_NAMES.length; i++) {
-            int index = i;
-            button(box, (p.getInt("accent", 0) == i ? "✓ " : "") + MainActivity.ACCENT_NAMES[i], () -> {
+        label(box, "Color palette");
+        label(box, "Choose an accent inspired by the colors in your wallpaper.");
+        String[] palettes = {"Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
+        for (int i = 1; i < MainActivity.ACCENT_NAMES.length; i++) {
+            final int index = i;
+            button(box, (p.getInt("accent", 0) == i ? "✓  " : "") + palettes[i - 1], () -> {
                 p.edit().putInt("accent", index).apply();
                 a.recreate();
             });
         }
+        button(box, (p.getInt("accent", 0) == 0 ? "✓  " : "") + "Wallpaper colors", () -> {
+            p.edit().putInt("accent", 0).putBoolean("dynamicColor", true).apply();
+            a.recreate();
+        });
+        toggle(box, "Dynamic color", p.getBoolean("dynamicColor", true), on -> {
+            p.edit().putBoolean("dynamicColor", on).apply();
+            a.recreate();
+        });
         show(box);
     }
 
