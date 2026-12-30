@@ -1,47 +1,157 @@
+# Less Manager
+
 <p align="center">
-  <img src="docs/banner.png" alt="Less Manager" width="100%">
+  <img src="docs/banner.png" alt="Less Manager banner" width="100%">
 </p>
 
-## About
+<p align="center">
+  <strong>A dual-pane file manager for Android with built-in tools for archives, code, apps and media.</strong>
+</p>
 
-**Less Manager** shows two folders side by side, so moving files around takes a couple of taps. It opens archives like ordinary folders and has its own text editor, viewers, music player and APK installer, so most files never need another app. Version **1.1**, Android 10 or newer.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-1.3-blue" alt="Version 1.3">
+  <img src="https://img.shields.io/badge/Android-10%2B-green" alt="Android 10 and newer">
+  <img src="https://img.shields.io/badge/platform-Android-brightgreen" alt="Android">
+</p>
+
+Less Manager is designed to make everyday file operations quicker. Browse two folders side by side, move files between them, work with archives as if they were folders, and use built-in tools without constantly switching between apps.
 
 ## Screenshots
 
+The screenshots below show different parts of the app. Each image is labelled with the feature it demonstrates.
+
+### File manager
+
 <p align="center">
-  <img src="docs/main.jpg" alt="Main screen with two panes" width="240">
-  <img src="docs/editor.jpg" alt="Text editor" width="240">
-  <img src="docs/encoding.jpg" alt="Encoding sheet" width="240">
-  <img src="docs/fonts.jpg" alt="Encoding sheet" width="240">
+  <img src="docs/main.jpg" alt="Less Manager main screen showing the dual-pane file manager" width="280">
+</p>
+
+The main workspace. Browse two locations side by side, switch the active pane, and perform common file operations such as copy, move, rename and delete.
+
+### Text editor
+
+<p align="center">
+  <img src="docs/editor.jpg" alt="Built-in text and code editor" width="280">
+</p>
+
+The built-in editor for text and source files, with syntax highlighting, tabs, line numbers and editing controls.
+
+### Text encodings
+
+<p align="center">
+  <img src="docs/encoding.jpg" alt="Text encoding selection interface" width="280">
+</p>
+
+Choose the character encoding used to read or save a text file. This helps when working with files created on different systems or in legacy encodings.
+
+### Custom fonts
+
+<p align="center">
+  <img src="docs/fonts.jpg" alt="Font preview and font settings" width="280">
+</p>
+
+Preview font files and apply a custom font to supported parts of the app, including the editor and terminal.
+
+### Music player
+
+<p align="center">
+  <img src="docs/player-mini.jpg" alt="Compact music player interface" width="360">
+  <br>
+  <em>Compact player</em>
 </p>
 
 <p align="center">
-  <img src="docs/player-mini.jpg" alt="Music player, collapsed" width="360">
-  <img src="docs/player.jpg" alt="Music player, expanded" width="360">
+  <img src="docs/player.jpg" alt="Expanded music player interface" width="360">
+  <br>
+  <em>Expanded player</em>
 </p>
+
+The compact player keeps playback controls accessible while browsing. Expand it for the full player interface.
 
 ## Features
 
-| Area | What you get |
-|---|---|
-| **Files** | Two panes with their own history, search, copy, move, rename, delete |
-| **Navigation** | "Go to" sheet with breadcrumbs, editable path, storage usage, bookmarks and recent folders |
-| **Access** | Root directory, optional root mode and shell access through Shizuku |
-| **Archives** | Browse ZIP, RAR, 7z, TAR, APK, JAR and Minecraft Bedrock packs; extract and compress |
-| **Editor** | Tabs, line numbers, syntax colors, undo and redo, formatting, paged view for huge text files |
-| **Find and replace** | Match counter, match case, whole words, regular expressions |
-| **Safety net** | Warning banner for code mistakes, unsaved drafts, diff view, notice when a file changes on disk |
-| **Encodings** | Read and save in UTF-8, UTF-16, UTF-32, Cyrillic encodings and windows-1252 |
-| **Scripts** | Run shell scripts with arguments, also as root |
-| **Android tools** | APK installer, signing, app info editing, app extraction, XML, DEX and ARSC tools |
-| **Music** | Island player at the top: folder playlist, seek bar, embedded cover art, notification controls |
-| **Media** | Swipeable image viewer with crop, video, SVG and fonts |
-| **Look** | Material 3, light and dark themes, Monet colors, font size, animations and falling snow |
+### File management
+- Dual-pane file browsing.
+- Independent navigation history for each pane.
+- Copy, move, rename and delete files and folders.
+- Search files and browse hidden items.
+- Bookmarks and recently visited folders.
+- File details and permission information.
 
-## Good to know
+### Archives
+- Browse supported archives as folders.
+- Extract files and folders.
+- Create ZIP archives.
+- Support for ZIP, RAR, 7z, TAR and compressed TAR variants, plus common Android and document package formats.
+- Password-protected archive support where supported by the archive format.
 
-- Files opened from inside an archive are copies; changes are not written back.
-- DEX editing is limited to same-length ASCII strings.
+### Built-in editor
+- Tabs, line numbers and syntax highlighting.
+- Undo and redo.
+- Find and replace, including regular expressions.
+- Multiple text encodings.
+- Paged viewing for large text files.
+- Warnings for unsaved changes and detected file changes.
 
-> [!WARNING]
-> Root mode can change system files and there is no recycle bin. A wrong change may stop the device from booting. Back up your data first.
+### Android and developer tools
+- APK installation and package information.
+- APK signing and app extraction.
+- Tools for working with XML, DEX and ARSC files.
+- Shell script execution with arguments and environment variables.
+- Optional Root and Shizuku access for supported operations.
+- CHMOD permission changes in Root mode.
+
+### Media and fonts
+- Built-in music player with background playback.
+- Image viewer with swipe navigation and crop support.
+- Video and SVG viewing.
+- Font preview and custom font settings for the editor and terminal.
+
+### Personalization
+- Material Design 3 interface.
+- Light and dark themes.
+- Dynamic Monet colors where available.
+- Adjustable interface font size.
+- Accent and appearance settings.
+- Animated startup screen.
+
+## What's new in 1.3
+
+- Added an animated startup screen.
+- Hid the bottom navigation dock while the startup animation is displayed.
+- Added file encryption and decryption using password-protected `.age` files.
+- Added password-protected archive handling.
+- Added custom font support for the editor and terminal.
+- Added font preview.
+- Added appearance customization and a fully black theme.
+
+## Requirements
+
+- Android 10 (API 29) or newer.
+- Some advanced file operations require Root access or Shizuku.
+- Access to shared storage must be granted when requested.
+
+## Building
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/ezxa21321/mt-manager.git
+   cd mt-manager
+   ```
+2. Open the project in Android Studio, or build it with the Gradle wrapper:
+   ```bash
+   ./gradlew assembleDebug
+   ```
+3. The debug APK is generated under `app/build/outputs/apk/debug/`.
+
+## Notes and limitations
+
+- Files opened from inside an archive are extracted copies. Editing a copy does not modify the original archive.
+- Some operations on protected system directories require Root access.
+- Root mode can modify system files. Incorrect changes may make the device unstable or prevent it from booting. Back up important data before using it.
+- Passwords entered for protected archives are kept in memory for the current app session.
+
+## Project
+
+- Repository: [ezxa21321/mt-manager](https://github.com/ezxa21321/mt-manager)
+- Current version: **1.3**
