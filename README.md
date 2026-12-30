@@ -17,7 +17,7 @@
 
 ## About
 
-**Less Manager** shows two folders side by side, so moving files around takes a couple of taps. It opens archives like ordinary folders and has its own editors, viewers, music player and APK installer, so most files never need another app. Version **1.1**, Android 10 or newer.
+**Less Manager** shows two folders side by side, so moving files around takes a couple of taps. It opens archives like ordinary folders and has its own text editor, viewers, music player and APK installer, so most files never need another app. Version **1.1**, Android 10 or newer.
 
 ## Screenshots
 
@@ -36,13 +36,19 @@
 
 | Area | What you get |
 |---|---|
-| **Files** | Two panes, history, editable path, search, copy, move, rename, delete, pinned files |
+| **Files** | Two panes with their own history, search, copy, move, rename, delete |
+| **Navigation** | "Go to" sheet with breadcrumbs, editable path, storage usage, bookmarks and recent folders |
 | **Access** | Root directory, optional root mode and shell access through Shizuku |
 | **Archives** | Browse ZIP, RAR, 7z, TAR, APK, JAR and Minecraft Bedrock packs; extract and compress |
-| **Editor** | Syntax colors, undo and redo, warning markers, paged view for huge text files |
+| **Editor** | Tabs, line numbers, syntax colors, undo and redo, formatting, paged view for huge text files |
+| **Find and replace** | Match counter, match case, whole words, regular expressions |
+| **Safety net** | Warning banner for code mistakes, unsaved drafts, diff view, notice when a file changes on disk |
+| **Encodings** | Read and save in UTF-8, UTF-16, UTF-32, Cyrillic encodings and windows-1252 |
+| **Scripts** | Run shell scripts with arguments, also as root |
 | **Android tools** | APK installer, signing, app info editing, app extraction, XML, DEX and ARSC tools |
-| **Media** | Music player with lyrics, swipeable image viewer with crop, video, SVG, fonts |
-| **Look** | Light and dark themes, Monet colors, font size, animations and falling snow |
+| **Music** | Island player at the top: folder playlist, seek bar, embedded cover art, notification controls |
+| **Media** | Swipeable image viewer with crop, video, SVG and fonts |
+| **Look** | Material 3, light and dark themes, Monet colors, font size, animations and falling snow |
 
 ## Good to know
 
