@@ -25,8 +25,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean busy, rootMode, showHidden, askedStorage;
     private int active;
     private Snow snow;
-    static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean blue", "Forest green", "Sakura pink", "Sunset orange"};
-    private static final int[] ACCENTS = {0, 0xFF1565C0, 0xFF2E7D32, 0xFFD81B60, 0xFFEF6C00};
+    static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
+    private static final int[] ACCENTS = {0, 0xFF4A91B5, 0xFF168C80, 0xFF477B45, 0xFFB77A16, 0xFFB66A4A, 0xFFB65D78, 0xFF895A9C, 0xFF686DB2};
     private final Map<File, Arc.Item> virtual = new HashMap<>();
     private final Set<File> rootDirs = new HashSet<>();
     private final List<String> recentPaths = new ArrayList<>();
@@ -308,7 +308,7 @@ public class MainActivity extends AppCompatActivity {
         getDelegate().setLocalNightMode(nightMode(prefs().getInt("theme", 2)));
         super.onCreate(state);
         int accent = prefs().getInt("accent", 0);
-        if (accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
+        if (prefs().getBoolean("dynamicColor", true) || accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
                 new com.google.android.material.color.DynamicColorsOptions.Builder()
                         .setContentBasedSource(ACCENTS[accent]).build());
         if (prefs().getBoolean("black", false) && (getResources().getConfiguration().uiMode
@@ -436,9 +436,9 @@ public class MainActivity extends AppCompatActivity {
 
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        FrameLayout.LayoutParams imageLp = new FrameLayout.LayoutParams(
-                dp(300), dp(300), Gravity.CENTER);
-        overlay.addView(image, imageLp);
+        // Fill the complete available screen while preserving the GIF aspect ratio.
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        overlay.addView(image, new FrameLayout.LayoutParams(-1, -1));
         stage.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
 
         try {
@@ -1064,7 +1064,7 @@ public class MainActivity extends AppCompatActivity {
                 .setItems(new String[]{"Open as text", "Decompile", "String list", "Tree view"}, (d, w) -> {
                     try {
                         if (w == 0) {
-                            if (Axml.isBinary(Axml.read(f))) toast("Binary XML: use Decompile");
+                            if (Axml.isBinary(Axml.read(f))) decompile(f);
                             else edit(f, f);
                         }
                         if (w == 1) decompile(f);
@@ -1225,7 +1225,7 @@ public class MainActivity extends AppCompatActivity {
                 "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
                 "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
                 "Special thanks"};
-        new MaterialAlertDialogBuilder(this).setTitle("Settings  •  v" + version()).setItems(items, (d, i) -> {
+        new MaterialAlertDialogBuilder(this).setTitle("Settings").setItems(items, (d, i) -> {
             android.content.SharedPreferences.Editor edit = prefs().edit();
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
