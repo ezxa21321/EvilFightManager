@@ -314,9 +314,14 @@ public class MainActivity extends AppCompatActivity {
         getDelegate().setLocalNightMode(nightMode(prefs().getInt("theme", 2)));
         super.onCreate(state);
         int accent = prefs().getInt("accent", 0);
-        if (prefs().getBoolean("dynamicColor", true) || accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
-                new com.google.android.material.color.DynamicColorsOptions.Builder()
-                        .setContentBasedSource(ACCENTS[accent]).build());
+        accent = Math.max(0, Math.min(ACCENTS.length - 1, accent));
+        if (accent > 0) {
+            com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
+                    new com.google.android.material.color.DynamicColorsOptions.Builder()
+                            .setContentBasedSource(ACCENTS[accent]).build());
+        } else if (prefs().getBoolean("dynamicColor", true)) {
+            com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this);
+        }
         if (prefs().getBoolean("black", false) && (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
             getTheme().applyStyle(R.style.Black, true);
