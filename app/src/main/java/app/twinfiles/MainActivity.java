@@ -917,6 +917,7 @@ public class MainActivity extends AppCompatActivity {
                 else run(() -> {
                     File out = new File(otherDir, src.getName() + "_files");
                     if (out.exists()) throw new IOException("Already exists: " + out.getName());
+                    Arc.unlock(src);
                     Files.createDirectory(out.toPath());
                     Arc.extract(src, "", out);
                 });
@@ -1452,6 +1453,7 @@ public class MainActivity extends AppCompatActivity {
                 .setItems(new String[]{"Extract →"}, (d, w) -> run(() -> {
                     File out = new File(otherDir, f.getName());
                     if (out.exists()) throw new IOException("Already exists: " + out.getName());
+                    Arc.unlock(archive);
                     if (isDir(f)) Files.createDirectory(out.toPath());
                     Arc.extract(archive, Arc.inner(archive, f), out);
                 })).show();
@@ -1489,16 +1491,32 @@ public class MainActivity extends AppCompatActivity {
         bar.setSubtitle("Working…");
         new Thread(() -> {
             String error = null;
-            try { job.run(); } catch (Exception e) { error = e.toString(); }
+            File locked = null;
+            try { job.run(); }
+            catch (Arc.NeedPassword e) { locked = e.archive; }
+            catch (Exception e) { error = e.toString(); }
+            File archive = locked;
             String result = error;
             runOnUiThread(() -> {
                 busy = false;
                 bar.setSubtitle(null);
+                if (archive != null) { askPassword(archive, job, then); return; }
                 if (result != null) Toast.makeText(this, result, Toast.LENGTH_LONG).show();
                 reload();
                 if (then != null && result == null) then.run();
             });
         }).start();
+    }
+
+    private void askPassword(File archive, Job job, Runnable then) {
+        EditText input = new EditText(this);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new MaterialAlertDialogBuilder(this).setTitle("Password for " + archive.getName()).setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("OK", (d, w) -> {
+                    Arc.passwords.put(archive.getPath(), input.getText().toString());
+                    run(job, then);
+                }).show();
     }
 
     private static void copy(File from, File to) throws IOException {

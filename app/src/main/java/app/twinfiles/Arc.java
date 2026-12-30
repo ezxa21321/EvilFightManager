@@ -14,6 +14,14 @@ final class Arc {
         long size, time;
     }
 
+    static final class NeedPassword extends IOException {
+        final File archive;
+        NeedPassword(File archive) { super("Password required"); this.archive = archive; }
+    }
+
+    /** Passwords live only in memory, until the app is closed. */
+    static final Map<String, String> passwords = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static String cachedKey;
     private static Map<String, Item> cached;
 
@@ -41,24 +49,79 @@ final class Arc {
         if (isStream(archive)) {
             walk(archive, (name, dir, size, time, in) -> put(items, name, dir, size, time));
         } else if (isRar(archive)) {
-            try (RandomAccessFile file = new RandomAccessFile(archive, "r");
-                 IInArchive rar = SevenZip.openInArchive(null, new RandomAccessFileInStream(file))) {
-                for (int i = 0; i < rar.getNumberOfItems(); i++) {
-                    Long size = (Long) rar.getProperty(i, PropID.SIZE);
-                    Date time = (Date) rar.getProperty(i, PropID.LAST_MODIFICATION_TIME);
-                    put(items, (String) rar.getProperty(i, PropID.PATH), Boolean.TRUE.equals(rar.getProperty(i, PropID.IS_FOLDER)),
-                            size == null ? 0 : size, time == null ? 0 : time.getTime());
-                }
-            } catch (SevenZipException e) { throw rarError(e); }
+            listNative(archive, items);
         } else {
             try (ZipFile zip = new ZipFile(archive)) {
                 for (ZipEntry e : Collections.list(zip.entries()))
                     put(items, e.getName(), e.isDirectory(), e.getSize(), e.getTime());
+            } catch (ZipException e) {
+                if (!encrypted(e)) throw e;
+                listNative(archive, items);
             }
         }
         cachedKey = key;
         cached = items;
         return items;
+    }
+
+    private static boolean encrypted(ZipException e) { return String.valueOf(e.getMessage()).contains("encrypted"); }
+
+    private static void listNative(File archive, Map<String, Item> items) throws IOException {
+        try (RandomAccessFile file = new RandomAccessFile(archive, "r");
+             IInArchive in = open(archive, file)) {
+            for (int i = 0; i < in.getNumberOfItems(); i++) {
+                Long size = (Long) in.getProperty(i, PropID.SIZE);
+                Date time = (Date) in.getProperty(i, PropID.LAST_MODIFICATION_TIME);
+                put(items, (String) in.getProperty(i, PropID.PATH), Boolean.TRUE.equals(in.getProperty(i, PropID.IS_FOLDER)),
+                        size == null ? 0 : size, time == null ? 0 : time.getTime());
+            }
+        } catch (SevenZipException e) { throw nativeError(e); }
+    }
+
+    private static IInArchive open(File archive, RandomAccessFile file) throws SevenZipException {
+        String password = passwords.get(archive.getPath());
+        RandomAccessFileInStream stream = new RandomAccessFileInStream(file);
+        return password == null ? SevenZip.openInArchive(null, stream) : SevenZip.openInArchive(null, stream, password);
+    }
+
+    /** Throws NeedPassword, before anything is written, unless the stored password opens the archive. */
+    static void unlock(File archive) throws IOException {
+        if (isStream(archive)) return;
+        try (RandomAccessFile file = new RandomAccessFile(archive, "r");
+             IInArchive in = open(archive, file)) {
+            int smallest = -1;
+            long best = Long.MAX_VALUE;
+            for (int i = 0; i < in.getNumberOfItems(); i++) {
+                if (!Boolean.TRUE.equals(in.getProperty(i, PropID.ENCRYPTED))
+                        || Boolean.TRUE.equals(in.getProperty(i, PropID.IS_FOLDER))) continue;
+                Long size = (Long) in.getProperty(i, PropID.SIZE);
+                long value = size == null ? 0 : size;
+                if (value < best) { best = value; smallest = i; }
+            }
+            if (smallest < 0) return;
+            String password = passwords.get(archive.getPath());
+            if (password == null) throw new NeedPassword(archive);
+            boolean[] ok = {true};
+            in.extract(new int[]{smallest}, true, new Unpack(password) {
+                @Override public ISequentialOutStream getStream(int index, ExtractAskMode mode) { return null; }
+                @Override public void setOperationResult(ExtractOperationResult result) {
+                    ok[0] = result == ExtractOperationResult.OK;
+                }
+            });
+            if (!ok[0]) {
+                passwords.remove(archive.getPath());
+                throw new NeedPassword(archive);
+            }
+        } catch (SevenZipException e) { throw nativeError(e); }
+    }
+
+    private abstract static class Unpack implements IArchiveExtractCallback, ICryptoGetTextPassword {
+        private final String password;
+        Unpack(String password) { this.password = password; }
+        @Override public String cryptoGetTextPassword() { return password == null ? "" : password; }
+        @Override public void prepareOperation(ExtractAskMode mode) { }
+        @Override public void setTotal(long total) { }
+        @Override public void setCompleted(long done) { }
     }
 
     private static boolean isRar(File f) { return f.getName().toLowerCase(Locale.ROOT).matches(".*\\.(rar|cbr)"); }
@@ -106,8 +169,8 @@ final class Arc {
         } finally { in.close(); }
     }
 
-    private static IOException rarError(Exception e) {
-        return new IOException("Cannot read this RAR (damaged or password protected): " + e.getMessage(), e);
+    private static IOException nativeError(Exception e) {
+        return new IOException("Cannot read this archive: " + e.getMessage(), e);
     }
 
     private static String clean(String name) {
@@ -139,9 +202,10 @@ final class Arc {
             return;
         }
         if (isRar(archive)) {
-            extractRar(archive, what, dest);
+            extractNative(archive, what, dest);
             return;
         }
+        unlock(archive);
         try (ZipFile zip = new ZipFile(archive)) {
             for (ZipEntry e : Collections.list(zip.entries())) {
                 File out = target(clean(e.getName()), what, dest);
@@ -152,13 +216,17 @@ final class Arc {
                     Files.copy(in, out.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
             }
+        } catch (ZipException e) {
+            if (!encrypted(e)) throw e;
+            extractNative(archive, what, dest);
         }
     }
 
-    /** RAR4 and RAR5 through the native 7-Zip engine. */
-    private static void extractRar(File archive, String what, File dest) throws IOException {
+    /** RAR and encrypted ZIP through the native 7-Zip engine. */
+    private static void extractNative(File archive, String what, File dest) throws IOException {
+        unlock(archive);
         try (RandomAccessFile file = new RandomAccessFile(archive, "r");
-             IInArchive rar = SevenZip.openInArchive(null, new RandomAccessFileInStream(file))) {
+             IInArchive rar = open(archive, file)) {
             Map<Integer, File> wanted = new TreeMap<>();
             for (int i = 0; i < rar.getNumberOfItems(); i++) {
                 File out = target(clean((String) rar.getProperty(i, PropID.PATH)), what, dest);
@@ -169,7 +237,7 @@ final class Arc {
             int[] indices = wanted.keySet().stream().mapToInt(Integer::intValue).toArray();
             String[] failure = {null};
             OutputStream[] current = {null};
-            rar.extract(indices, false, new IArchiveExtractCallback() {
+            rar.extract(indices, false, new Unpack(passwords.get(archive.getPath())) {
                 @Override public ISequentialOutStream getStream(int index, ExtractAskMode mode) throws SevenZipException {
                     if (mode != ExtractAskMode.EXTRACT || !wanted.containsKey(index)) return null;
                     try {
@@ -184,7 +252,6 @@ final class Arc {
                         return data.length;
                     };
                 }
-                @Override public void prepareOperation(ExtractAskMode mode) { }
                 @Override public void setOperationResult(ExtractOperationResult result) throws SevenZipException {
                     if (result != ExtractOperationResult.OK) failure[0] = result.toString();
                     try {
@@ -192,11 +259,9 @@ final class Arc {
                         current[0] = null;
                     } catch (IOException e) { throw new SevenZipException(e); }
                 }
-                @Override public void setTotal(long total) { }
-                @Override public void setCompleted(long done) { }
             });
-            if (failure[0] != null) throw new IOException("RAR extraction failed: " + failure[0]);
-        } catch (SevenZipException e) { throw rarError(e); }
+            if (failure[0] != null) throw new IOException("Archive extraction failed: " + failure[0]);
+        } catch (SevenZipException e) { throw nativeError(e); }
     }
 
     /** The file itself, or a cached copy when the path points inside an archive. */
