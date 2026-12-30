@@ -58,50 +58,6 @@ final class Tools {
         } catch (IOException e) { a.toast(e.getMessage()); }
     }
 
-    static void html(MainActivity a, File f) {
-        Dialog dialog = new Dialog(a, R.style.App);
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setFitsSystemWindows(true);
-        MaterialToolbar bar = new MaterialToolbar(a);
-        bar.setTitle(f.getName());
-        WebView web = new WebView(a);
-        web.getSettings().setAllowFileAccess(true);
-        web.getSettings().setBuiltInZoomControls(true);
-        web.getSettings().setDisplayZoomControls(false);
-        web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setUseWideViewPort(true);
-        web.getSettings().setLoadWithOverviewMode(true);
-        web.setWebChromeClient(new android.webkit.WebChromeClient());
-        web.setWebViewClient(new android.webkit.WebViewClient() {
-            @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest request,
-                    android.webkit.WebResourceError error) {
-                if (request.isForMainFrame()) a.toast("HTML error: " + error.getDescription());
-            }
-        });
-        bar.getMenu().add("JS on/off").setOnMenuItemClickListener(i -> {
-            boolean on = !web.getSettings().getJavaScriptEnabled();
-            web.getSettings().setJavaScriptEnabled(on);
-            web.reload();
-            a.toast(on ? "JavaScript on" : "JavaScript off");
-            return true;
-        });
-        bar.getMenu().add("Edit code").setOnMenuItemClickListener(i -> { dialog.dismiss(); a.edit(f, f); return true; });
-        bar.getMenu().add("Close").setOnMenuItemClickListener(i -> { dialog.dismiss(); return true; });
-        box.addView(bar);
-        box.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
-        dialog.setContentView(box);
-        dialog.getWindow().setWindowAnimations(android.R.style.Animation_InputMethod);
-        dialog.setOnDismissListener(d -> web.destroy());
-        try {
-            String page = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-            String base = android.net.Uri.fromFile(f).toString();
-            web.loadDataWithBaseURL(base, page, "text/html", "utf-8", null);
-        } catch (IOException e) { a.toast("Could not read: " + e.getMessage()); }
-        dialog.show();
-    }
-
     static void svg(MainActivity a, File f) {
         try {
             WebView web = new WebView(a);

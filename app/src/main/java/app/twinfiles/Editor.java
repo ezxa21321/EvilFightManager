@@ -949,8 +949,8 @@ final class Editor {
     }
 
     private void languages() {
-        String[] kinds = {"java", "kt", "c", "cpp", "py", "js", "json", "xml", "html", "sh", "smali", "txt"};
-        String[] titles = {"Java", "Kotlin", "C", "C++", "Python", "JavaScript", "JSON", "XML", "HTML", "Shell",
+        String[] kinds = {"java", "kt", "c", "cpp", "py", "js", "json", "xml", "sh", "smali", "txt"};
+        String[] titles = {"Java", "Kotlin", "C", "C++", "Python", "JavaScript", "JSON", "XML", "Shell",
                 "Smali", "Text"};
         new MaterialAlertDialogBuilder(a).setTitle("Language").setItems(titles, (d, i) -> {
             doc.ext = kinds[i];
@@ -1066,7 +1066,7 @@ final class Editor {
 
     private void highlight(Editable body, String ext) {
         boolean hash = ext.matches("py|sh|rb|yml|yaml|toml|properties|pl|smali");
-        boolean markup = ext.matches("xml|html|htm|svg");
+        boolean markup = ext.matches("xml|svg");
         boolean code = hash || markup || ext.matches("java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|js|jsx|ts|tsx|json|go|rs|php|swift|dart|css|gradle|lua|sql|cmake|mk|glsl|vert|frag");
         for (ForegroundColorSpan s : body.getSpans(0, body.length(), ForegroundColorSpan.class)) body.removeSpan(s);
         if (!code || body.length() > 100000) return;

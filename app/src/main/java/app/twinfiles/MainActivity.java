@@ -218,7 +218,7 @@ public class MainActivity extends AppCompatActivity {
         else if (n.endsWith(".dex")) { image = R.drawable.ic_dex; tile = 0xFF2E7D32; }
         else if (n.endsWith(".arsc")) { image = R.drawable.ic_archive; tile = 0xFFFB8C00; }
         else if (n.endsWith(".xml")) { image = R.drawable.ic_xml; tile = 0xFF7E57C2; }
-        else if (n.matches(".*\\.(java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|py|js|jsx|ts|tsx|json|html|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|pro|cmake|mk|glsl|vert|frag)")) { image = R.drawable.ic_code; tile = 0xFF1E88E5; }
+        else if (n.matches(".*\\.(java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|py|js|jsx|ts|tsx|json|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|pro|cmake|mk|glsl|vert|frag)")) { image = R.drawable.ic_code; tile = 0xFF1E88E5; }
 
         icon.setBackground(pill(tile, 12, Color.TRANSPARENT));
         icon.setImageResource(image);
@@ -952,7 +952,6 @@ public class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Extract", (d, w) -> run(() -> Pack.unpack(f, new File(otherDir, f.getName() + "_files")))).show();
             return;
         }
-        if (n.endsWith(".html") || n.endsWith(".htm")) { Tools.html(this, f); return; }
         if (n.endsWith(".dex")) { DexTools.open(this, f); return; }
         if (n.endsWith(".arsc")) { DexTools.arsc(this, f); return; }
         if (n.endsWith(".xml")) { xmlTools(f); return; }
