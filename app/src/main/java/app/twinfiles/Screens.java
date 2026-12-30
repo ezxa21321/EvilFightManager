@@ -210,7 +210,11 @@ final class Screens {
         page.setContentView(root);
         page.show();
         android.view.Window window = page.getWindow();
-        if (window != null) {\n            window.setLayout(-1, -1);\n            window.setStatusBarColor(attr(root, com.google.android.material.R.attr.colorSurface));\n            window.setNavigationBarColor(attr(root, com.google.android.material.R.attr.colorSurface));\n        }
+        if (window != null) {
+            window.setLayout(-1, -1);
+            window.setStatusBarColor(attr(root, com.google.android.material.R.attr.colorSurface));
+            window.setNavigationBarColor(attr(root, com.google.android.material.R.attr.colorSurface));
+        }
     }
 
     private static void section(LinearLayout parent, String title) {
