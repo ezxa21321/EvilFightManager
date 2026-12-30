@@ -12,6 +12,7 @@
   <img src="docs/main.jpg" alt="Main screen with two panes" width="240">
   <img src="docs/editor.jpg" alt="Text editor" width="240">
   <img src="docs/encoding.jpg" alt="Encoding sheet" width="240">
+  <img src="docs/fonts.jpg" alt="Encoding sheet" width="240">
 </p>
 
 <p align="center">
