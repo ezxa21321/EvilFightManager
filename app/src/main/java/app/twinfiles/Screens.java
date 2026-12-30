@@ -53,7 +53,7 @@ final class Screens {
         preview.setBackground(frame);
         LinearLayout sample = new LinearLayout(a);
         sample.setOrientation(LinearLayout.VERTICAL);
-        sample.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
+        sample.setPadding(a.dp(6), a.dp(6), a.dp(6), a.dp(6));
         sample.setBackground(round(a, 0xFFF0F3F8, 24));
         LinearLayout tabs = new LinearLayout(a);
         TextView download = new TextView(a);
@@ -62,13 +62,13 @@ final class Screens {
         download.setTextColor(Color.WHITE);
         download.setGravity(Gravity.CENTER);
         download.setBackground(round(a, 0xFF326D88, 30));
-        tabs.addView(download, new LinearLayout.LayoutParams(0, a.dp(36), 1));
+        tabs.addView(download, new LinearLayout.LayoutParams(0, a.dp(32), 1));
         TextView camera = new TextView(a);
         camera.setText("▰  Camera");
         camera.setTextSize(12);
         camera.setTextColor(0xFF343A40);
         camera.setGravity(Gravity.CENTER);
-        tabs.addView(camera, new LinearLayout.LayoutParams(0, a.dp(36), 1));
+        tabs.addView(camera, new LinearLayout.LayoutParams(0, a.dp(32), 1));
         sample.addView(tabs);
         String[][] rows = {
                 {"▣  Books\nFolder", "▣  sea.jpg\n5.2 MB"},
@@ -85,7 +85,7 @@ final class Screens {
                 cell.setGravity(Gravity.CENTER_VERTICAL);
                 cell.setPadding(a.dp(10), a.dp(4), a.dp(4), a.dp(4));
                 cell.setBackground(round(a, r == 1 && c == 0 ? 0xFFD4E7F4 : 0xFFF8FAFD, 10));
-                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, a.dp(48), 1);
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, a.dp(42), 1);
                 cp.setMargins(a.dp(2), a.dp(2), a.dp(2), a.dp(2));
                 row.addView(cell, cp);
             }
@@ -96,7 +96,7 @@ final class Screens {
         copy.setTextSize(14);
         copy.setTextColor(0xFF174E68);
         copy.setGravity(Gravity.CENTER);
-        copy.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
+        copy.setPadding(a.dp(12), a.dp(5), a.dp(12), a.dp(5));
         copy.setBackground(round(a, 0xFF9DD4F0, 30));
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, -2);
         copyLp.gravity = Gravity.CENTER;
@@ -210,7 +210,7 @@ final class Screens {
         page.setContentView(root);
         page.show();
         android.view.Window window = page.getWindow();
-        if (window != null) window.setLayout(-1, -1);
+        if (window != null) {\n            window.setLayout(-1, -1);\n            window.setStatusBarColor(attr(root, com.google.android.material.R.attr.colorSurface));\n            window.setNavigationBarColor(attr(root, com.google.android.material.R.attr.colorSurface));\n        }
     }
 
     private static void section(LinearLayout parent, String title) {
