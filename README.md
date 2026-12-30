@@ -19,10 +19,17 @@
 
 **Less Manager** shows two folders side by side, so moving files around takes a couple of taps. It opens archives like ordinary folders and has its own editors, viewers, music player and APK installer, so most files never need another app. Version **1.1**, Android 10 or newer.
 
-## Screenshot
+## Screenshots
 
 <p align="center">
-  <img src="docs/screenshot.jpg" alt="Less Manager main screen" width="320">
+  <img src="docs/main.jpg" alt="Main screen with two panes" width="240">
+  <img src="docs/editor.jpg" alt="Text editor" width="240">
+  <img src="docs/encoding.jpg" alt="Encoding sheet" width="240">
+</p>
+
+<p align="center">
+  <img src="docs/player-mini.jpg" alt="Music player, collapsed" width="360">
+  <img src="docs/player.jpg" alt="Music player, expanded" width="360">
 </p>
 
 ## Features
