@@ -8,11 +8,6 @@
   <strong>A dual-pane file manager for Android with built-in tools for archives, code, apps and media.</strong>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/version-1.3-blue" alt="Version 1.3">
-  <img src="https://img.shields.io/badge/Android-10%2B-green" alt="Android 10 and newer">
-  <img src="https://img.shields.io/badge/platform-Android-brightgreen" alt="Android">
-</p>
 
 Less Manager is designed to make everyday file operations quicker. Browse two folders side by side, move files between them, work with archives as if they were folders, and use built-in tools without constantly switching between apps.
 
