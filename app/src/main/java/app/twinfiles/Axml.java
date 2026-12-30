@@ -75,8 +75,10 @@ final class Axml {
                     }
                     out.append(">\n");
                 }
-                if (type == 0x0103)
-                    out.append("    ".repeat(--depth)).append("</").append(str(b.getInt(pos + 20))).append(">\n");
+                if (type == 0x0103) {
+                    if (depth <= 0) throw new IOException("Damaged XML: unexpected closing tag");
+                    out.append("    ".repeat(--depth)).append("</").append(str(b.getInt(pos + 20))).append(">\\n");
+                }
                 if (type == 0x0104) out.append(escape(str(b.getInt(pos + 16)))).append('\n');
                 pos += size;
             }
