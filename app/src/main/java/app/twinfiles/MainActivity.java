@@ -26,7 +26,7 @@ public class MainActivity extends AppCompatActivity {
     private int active;
     private Snow snow;
     static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
-    private static final int[] ACCENTS = {0, 0xFF4A91B5, 0xFF168C80, 0xFF477B45, 0xFFB77A16, 0xFFB66A4A, 0xFFB65D78, 0xFF895A9C, 0xFF686DB2};
+    static final int[] ACCENTS = {0, 0xFF4A91B5, 0xFF168C80, 0xFF477B45, 0xFFB77A16, 0xFFB66A4A, 0xFFB65D78, 0xFF895A9C, 0xFF686DB2};
     private final Map<File, Arc.Item> virtual = new HashMap<>();
     private final Set<File> rootDirs = new HashSet<>();
     private final List<String> recentPaths = new ArrayList<>();
