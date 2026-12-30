@@ -404,7 +404,7 @@ public class MainActivity extends AppCompatActivity {
         stage.addView(snow);
         new IslandView(this).attach(screen);
         setContentView(stage);
-        showLoadingOverlay(stage);
+        showLoadingOverlay(stage, dock);
 
         if (state == null) requestAccess();
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -426,7 +426,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Short, non-blocking startup animation. Falls back safely if the GIF cannot be decoded. */
-    private void showLoadingOverlay(FrameLayout stage) {
+    private void showLoadingOverlay(FrameLayout stage, View dock) {
+        // Keep the app dock out of the loading screen; restore it when the overlay is gone.
+        dock.setVisibility(View.GONE);
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.WHITE);
         overlay.setClickable(true);
@@ -457,6 +459,7 @@ public class MainActivity extends AppCompatActivity {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             overlay.animate().alpha(0f).setDuration(260).withEndAction(() -> {
                 if (overlay.getParent() == stage) stage.removeView(overlay);
+                dock.setVisibility(View.VISIBLE);
             }).start();
         }, 2200);
     }
