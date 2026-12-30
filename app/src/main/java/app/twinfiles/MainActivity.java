@@ -434,10 +434,17 @@ public class MainActivity extends AppCompatActivity {
         overlay.setClickable(true);
         overlay.setFocusable(true);
 
+        final View decor = getWindow().getDecorView();
+        final int oldSystemUi = decor.getSystemUiVisibility();
+        decor.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         ImageView image = new ImageView(this);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        // Fill the complete available screen while preserving the GIF aspect ratio.
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         overlay.addView(image, new FrameLayout.LayoutParams(-1, -1));
         stage.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
 
@@ -460,6 +467,7 @@ public class MainActivity extends AppCompatActivity {
             overlay.animate().alpha(0f).setDuration(260).withEndAction(() -> {
                 if (overlay.getParent() == stage) stage.removeView(overlay);
                 dock.setVisibility(View.VISIBLE);
+                decor.setSystemUiVisibility(oldSystemUi);
             }).start();
         }, 2200);
     }
@@ -1070,7 +1078,9 @@ public class MainActivity extends AppCompatActivity {
                         if (w == 1) decompile(f);
                         if (w == 2) stringList(f);
                         if (w == 3) treeView(f);
-                    } catch (IOException e) { toast(e.getMessage()); }
+                    } catch (Exception e) {
+                        toast("Could not open XML: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+                    }
                 }).show();
     }
 
