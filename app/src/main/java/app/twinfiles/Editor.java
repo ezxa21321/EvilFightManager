@@ -60,7 +60,7 @@ final class Editor {
     private ScrollView scroll;
     private HorizontalScrollView tabScroll;
     private LinearLayout tabs, notice, banner, pill, missing, find, replaceRow;
-    private TextView bannerText, count, findError;
+    private TextView bannerText, count, findError, languageButton;
     private ImageView undoButton, redoButton, saveButton;
     private EditText query, replacement;
     private boolean matchCase, wholeWords, regex;
@@ -239,8 +239,15 @@ final class Editor {
         undoButton = button(R.drawable.ic_undo, "Undo", () -> step(doc.undo, doc.redo, true));
         redoButton = button(R.drawable.ic_redo, "Redo", () -> step(doc.redo, doc.undo, false));
         saveButton = button(R.drawable.ic_save, "Save", this::save);
+        languageButton = text(languageName(doc.ext), 13, color(com.google.android.material.R.attr.colorOnPrimaryContainer));
+        languageButton.setTypeface(Typeface.DEFAULT_BOLD);
+        languageButton.setGravity(Gravity.CENTER);
+        languageButton.setPadding(dp(14), dp(8), dp(14), dp(8));
+        languageButton.setBackground(round(color(com.google.android.material.R.attr.colorPrimaryContainer), 24));
+        languageButton.setOnClickListener(v -> languages());
         pill.addView(undoButton);
         pill.addView(redoButton);
+        pill.addView(languageButton);
         pill.addView(saveButton);
         pill.addView(button(R.drawable.ic_code, "Format", this::format));
     }
@@ -422,6 +429,7 @@ final class Editor {
 
     private void status() {
         boolean changed = dirty(doc);
+        if (languageButton != null) languageButton.setText(languageName(doc.ext));
         File parent = doc.file.getParentFile();
         String folder = parent == null ? "" : parent.getName();
         File above = parent == null ? null : parent.getParentFile();
@@ -435,6 +443,36 @@ final class Editor {
         saveButton.setColorFilter(color(changed ? com.google.android.material.R.attr.colorOnPrimary
                 : com.google.android.material.R.attr.colorOutline));
         saveItem.setEnabled(changed);
+    }
+
+    private static String languageName(String ext) {
+        switch (ext.toLowerCase(Locale.ROOT)) {
+            case "java": return "Java";
+            case "kt": case "kts": return "Kotlin";
+            case "c": case "h": return "C";
+            case "cpp": case "cc": case "cxx": case "hpp": return "C++";
+            case "py": return "Python";
+            case "js": case "jsx": return "JavaScript";
+            case "ts": case "tsx": return "TypeScript";
+            case "json": return "JSON";
+            case "xml": case "axml": return "XML";
+            case "sh": case "bash": return "Shell";
+            case "smali": return "Smali";
+            case "html": case "htm": return "HTML";
+            case "css": return "CSS";
+            case "go": return "Go";
+            case "rs": return "Rust";
+            case "php": return "PHP";
+            case "rb": return "Ruby";
+            case "swift": return "Swift";
+            case "dart": return "Dart";
+            case "sql": return "SQL";
+            case "md": return "Markdown";
+            case "yml": case "yaml": return "YAML";
+            case "gradle": return "Gradle";
+            case "txt": return "Text";
+            default: return ext.isEmpty() ? "Text" : ext.toUpperCase(Locale.ROOT);
+        }
     }
 
     private void enable(View view, boolean on) {
