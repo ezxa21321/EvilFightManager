@@ -33,12 +33,25 @@ final class Screens {
         label(box, "Color palette");
         label(box, "Choose an accent inspired by the colors in your wallpaper.");
         String[] palettes = {"Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
-        for (int i = 1; i < MainActivity.ACCENT_NAMES.length; i++) {
-            final int index = i;
-            button(box, (p.getInt("accent", 0) == i ? "✓  " : "") + palettes[i - 1], () -> {
-                p.edit().putInt("accent", index).apply();
-                a.recreate();
-            });
+        for (int start = 1; start < MainActivity.ACCENT_NAMES.length; start += 2) {
+            LinearLayout swatches = new LinearLayout(a);
+            for (int index = start; index < Math.min(start + 2, MainActivity.ACCENT_NAMES.length); index++) {
+                final int selected = index;
+                MaterialButton swatch = new MaterialButton(a);
+                swatch.setText((p.getInt("accent", 0) == selected ? "✓  " : "") + palettes[selected - 1]);
+                swatch.setTextColor(Color.WHITE);
+                swatch.setTextSize(13);
+                swatch.setCornerRadius(a.dp(18));
+                swatch.setBackgroundTintList(android.content.res.ColorStateList.valueOf(MainActivity.ACCENTS[selected]));
+                swatch.setOnClickListener(v -> {
+                    p.edit().putInt("accent", selected).apply();
+                    a.recreate();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(52), 1);
+                lp.setMargins(0, a.dp(3), a.dp(6), a.dp(3));
+                swatches.addView(swatch, lp);
+            }
+            box.addView(swatches);
         }
         button(box, (p.getInt("accent", 0) == 0 ? "✓  " : "") + "Wallpaper colors", () -> {
             p.edit().putInt("accent", 0).putBoolean("dynamicColor", true).apply();
