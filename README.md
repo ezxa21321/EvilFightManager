@@ -2,19 +2,6 @@
   <img src="docs/banner.png" alt="Less Manager" width="100%">
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 10+">
-  <img src="https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21">
-  <img src="https://img.shields.io/badge/Material-3-6750A4?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Material 3">
-  <img src="https://img.shields.io/badge/status-early-orange?style=for-the-badge" alt="Early version">
-</p>
-
-<p align="center">
-  A dual-pane file manager for Android, styled with Material 3.
-</p>
-
----
-
 ## About
 
 **Less Manager** shows two folders side by side, so moving files around takes a couple of taps. It opens archives like ordinary folders and has its own text editor, viewers, music player and APK installer, so most files never need another app. Version **1.1**, Android 10 or newer.
