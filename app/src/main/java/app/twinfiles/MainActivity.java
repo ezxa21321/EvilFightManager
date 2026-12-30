@@ -394,6 +394,7 @@ public class MainActivity extends AppCompatActivity {
         snow = new Snow(this, dock);
         snow.setVisibility(prefs().getBoolean("snow", true) ? View.VISIBLE : View.GONE);
         stage.addView(snow);
+        new IslandView(this).attach(screen);
         setContentView(stage);
 
         if (state == null) requestAccess();
@@ -1096,11 +1097,23 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) {
+            // the playlist is every track of the open folder, starting with the tapped one
             ArrayList<String> list = new ArrayList<>();
-            list.add(Uri.fromFile(f).toString());
+            int start = 0;
+            if (panes[active].files.contains(f)) {
+                for (File other : panes[active].files) {
+                    if (isDir(other) || !other.getName().toLowerCase(Locale.ROOT)
+                            .matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) continue;
+                    if (other.equals(f)) start = list.size();
+                    list.add(Uri.fromFile(other).toString());
+                }
+            } else list.add(Uri.fromFile(f).toString());
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 2);
             Intent intent = new Intent(this, IslandPlaybackService.class);
             intent.putStringArrayListExtra(IslandPlaybackService.EXTRA_URIS, list);
-            intent.putExtra(IslandPlaybackService.EXTRA_INDEX, 0);
+            intent.putExtra(IslandPlaybackService.EXTRA_INDEX, start);
             androidx.core.content.ContextCompat.startForegroundService(this, intent);
             return true;
         }

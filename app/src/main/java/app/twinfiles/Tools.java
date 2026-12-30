@@ -32,7 +32,9 @@ final class Tools {
         input.setTextSize(13);
         input.setGravity(Gravity.TOP);
         input.setBackground(null);
-        input.setPadding(24, 16, Math.round(32 * a.getResources().getDisplayMetrics().density), 16);
+        float density = a.getResources().getDisplayMetrics().density;
+        // room for the gutter on the left and for the floating panel below
+        input.setPadding(Math.round(48 * density), 16, Math.round(8 * density), Math.round(112 * density));
         input.setText(text);
         input.setFocusable(false);
 
@@ -41,18 +43,63 @@ final class Tools {
         String[] saved = {input.getText().toString()};
         Runnable status = () -> bar.setSubtitle((input.isFocusable() ? "Editing" : "Read only")
                 + (saved[0].contentEquals(input.getText()) ? "" : " \u2022 not saved"));
-        String ext = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-        TextView warning = new TextView(a);
-        warning.setTextColor(0xFFFFB300);
-        warning.setPadding(32, 12, 32, 12);
-        warning.setVisibility(android.view.View.GONE);
+        String[] ext = {name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT)};
+        ScrollView scroll = new ScrollView(a);
+        java.util.function.IntConsumer jump = line -> {
+            int offset = input.lineStart(line);
+            if (input.isFocusable()) input.setSelection(offset);
+            if (input.getLayout() != null) scroll.smoothScrollTo(0, Math.max(0,
+                    input.getLayout().getLineTop(input.getLayout().getLineForOffset(offset)) - scroll.getHeight() / 3));
+        };
+
+        // the warning banner: what is wrong, with arrows to walk through the problems
+        boolean night = (a.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int amber = night ? 0xFF5C3D00 : 0xFFFFDEA6, onAmber = night ? 0xFFFFDDB0 : 0xFF281900;
+        List<Map.Entry<Integer, String>> issues = new ArrayList<>();
+        int[] current = {0};
+        TextView message = new TextView(a);
+        message.setTextColor(onAmber);
+        message.setTextSize(14);
+        message.setMaxLines(2);
+        Runnable describe = () -> {
+            if (issues.isEmpty()) return;
+            Map.Entry<Integer, String> issue = issues.get(current[0]);
+            String position = issues.size() > 1 ? (current[0] + 1) + "/" + issues.size() + " \u00b7 " : "";
+            message.setText(position + "Line " + (issue.getKey() + 1) + ": " + issue.getValue());
+        };
+        java.util.function.IntConsumer walkIssues = direction -> {
+            if (issues.isEmpty()) return;
+            current[0] = Math.floorMod(current[0] + direction, issues.size());
+            describe.run();
+            jump.accept(issues.get(current[0]).getKey());
+        };
+        LinearLayout banner = new LinearLayout(a);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setPadding(dp(a, 16), dp(a, 4), dp(a, 4), dp(a, 4));
+        banner.setMinimumHeight(dp(a, 56));
+        banner.setBackground(round(a, amber, 24));
+        banner.setVisibility(android.view.View.GONE);
+        banner.addView(icon(a, R.drawable.ic_warning, onAmber), new LinearLayout.LayoutParams(dp(a, 24), dp(a, 24)));
+        message.setPadding(dp(a, 16), 0, dp(a, 8), 0);
+        banner.addView(message, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView previous = button(a, R.drawable.ic_up, "Previous problem", onAmber, () -> walkIssues.accept(-1));
+        ImageView next = button(a, R.drawable.ic_up, "Next problem", onAmber, () -> walkIssues.accept(1));
+        next.setRotation(180);
+        banner.addView(previous);
+        banner.addView(next);
+        // tapping the text jumps to the problem shown
+        message.setOnClickListener(v -> walkIssues.accept(0));
+
         Runnable paint = () -> {
-            highlight(input.getText(), ext);
-            SortedMap<Integer, String> problems = Lint.check(input.getText().toString(), ext);
+            highlight(input.getText(), ext[0]);
+            SortedMap<Integer, String> problems = Lint.check(input.getText().toString(), ext[0]);
             input.show(problems);
-            warning.setVisibility(problems.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-            if (!problems.isEmpty()) warning.setText("Line " + (problems.firstKey() + 1) + ": "
-                    + problems.get(problems.firstKey()) + (problems.size() > 1 ? "  (+" + (problems.size() - 1) + ")" : ""));
+            issues.clear();
+            issues.addAll(problems.entrySet());
+            current[0] = Math.min(current[0], Math.max(0, issues.size() - 1));
+            banner.setVisibility(issues.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            describe.run();
         };
         input.addTextChangedListener(new TextWatcher() {
             private String old = "";
@@ -82,18 +129,23 @@ final class Tools {
             to.push(e);
         };
 
-        add(bar, "Edit", R.drawable.ic_edit, () -> {
-            input.setFocusableInTouchMode(true);
-            input.requestFocus();
-            a.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(input, 0);
+        // one action in the toolbar: Edit while reading, Save while editing
+        android.view.MenuItem main = bar.getMenu().add("Edit");
+        main.setIcon(R.drawable.ic_edit);
+        main.setShowAsAction(2);
+        main.setOnMenuItemClickListener(i -> {
+            if (!input.isFocusable()) {
+                input.setFocusableInTouchMode(true);
+                input.requestFocus();
+                a.getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(input, 0);
+                main.setTitle("Save");
+                main.setIcon(R.drawable.ic_save);
+            } else {
+                saved[0] = input.getText().toString();
+                save.accept(saved[0]);
+            }
             status.run();
-        });
-        add(bar, "Undo", R.drawable.ic_undo, () -> step.accept(undo, redo));
-        add(bar, "Redo", R.drawable.ic_redo, () -> step.accept(redo, undo));
-        add(bar, "Save", R.drawable.ic_save, () -> {
-            saved[0] = input.getText().toString();
-            save.accept(saved[0]);
-            status.run();
+            return true;
         });
         if (file != null && !file.getPath().startsWith(a.getCacheDir().getPath()))
             bar.getMenu().add("Pin / unpin").setOnMenuItemClickListener(i -> {
@@ -111,7 +163,9 @@ final class Tools {
                     .setNegativeButton("Keep editing", null)
                     .setPositiveButton("Discard", (d, w) -> dialog.dismiss()).show();
         };
-        bar.getMenu().add("Close").setOnMenuItemClickListener(i -> { close.run(); return true; });
+        bar.setNavigationIcon(R.drawable.ic_back);
+        bar.setNavigationContentDescription("Close");
+        bar.setNavigationOnClickListener(v -> close.run());
         dialog.setOnKeyListener((d, key, event) -> {
             if (key != android.view.KeyEvent.KEYCODE_BACK) return false;
             if (event.getAction() == android.view.KeyEvent.ACTION_UP) close.run();
@@ -119,20 +173,169 @@ final class Tools {
         });
         box.addView(bar);
         // the ScrollView gives momentum scrolling, which a bare EditText lacks
-        ScrollView scroll = new ScrollView(a);
         scroll.setFillViewport(true);
         scroll.setSmoothScrollingEnabled(true);
         scroll.setScrollbarFadingEnabled(true);
         scroll.addView(input, new FrameLayout.LayoutParams(-1, -2));
         box.setLayoutTransition(new android.animation.LayoutTransition());
-        box.addView(warning);
-        box.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout.LayoutParams above = new LinearLayout.LayoutParams(-1, -2);
+        above.setMargins(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 8));
+        box.addView(banner, above);
+
+        // floating panel: undo, redo, language, outline, search
+        int plain = com.google.android.material.color.MaterialColors.getColor(bar,
+                com.google.android.material.R.attr.colorOnSurface);
+        LinearLayout panel = new LinearLayout(a);
+        panel.setGravity(Gravity.CENTER_VERTICAL);
+        panel.setPadding(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 10));
+        panel.setBackground(round(a, com.google.android.material.color.MaterialColors.getColor(bar,
+                com.google.android.material.R.attr.colorSurfaceContainerHighest), 40));
+        panel.setElevation(dp(a, 6));
+        panel.setClickable(true);
+        panel.addView(button(a, R.drawable.ic_back, "Undo", plain, () -> step.accept(undo, redo)));
+        panel.addView(button(a, R.drawable.ic_forward, "Redo", plain, () -> step.accept(redo, undo)));
+        com.google.android.material.button.MaterialButton language =
+                new com.google.android.material.button.MaterialButton(a);
+        language.setText(languageName(ext[0]));
+        language.setAllCaps(false);
+        language.setOnClickListener(v -> {
+            String[] kinds = {"java", "kt", "c", "cpp", "py", "js", "json", "xml", "html", "sh", "smali", "txt"};
+            String[] titles = new String[kinds.length];
+            for (int i = 0; i < kinds.length; i++) titles[i] = languageName(kinds[i]);
+            new MaterialAlertDialogBuilder(a).setTitle("Language").setItems(titles, (d, i) -> {
+                ext[0] = kinds[i];
+                language.setText(titles[i]);
+                paint.run();
+            }).show();
+        });
+        panel.addView(language, new LinearLayout.LayoutParams(-2, dp(a, 56)));
+        panel.addView(button(a, R.drawable.ic_outline, "Outline", plain, () -> outline(a, input, jump)));
+        LinearLayout find = findBar(a, input, scroll, plain);
+        find.setVisibility(android.view.View.GONE);
+        panel.addView(button(a, R.drawable.ic_search, "Search", plain, () -> {
+            find.setVisibility(android.view.View.VISIBLE);
+            panel.setVisibility(android.view.View.GONE);
+        }));
+        find.addView(button(a, R.drawable.ic_add, "Close search", plain, () -> {
+            find.setVisibility(android.view.View.GONE);
+            panel.setVisibility(android.view.View.VISIBLE);
+        }));
+        find.getChildAt(find.getChildCount() - 1).setRotation(45);
+
+        FrameLayout body = new FrameLayout(a);
+        body.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams floating = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        floating.bottomMargin = dp(a, 16);
+        body.addView(panel, floating);
+        box.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        box.addView(find);
         dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         status.run();
         paint.run();
         dialog.setContentView(box);
         dialog.getWindow().setWindowAnimations(android.R.style.Animation_InputMethod);
         dialog.show();
+    }
+
+    private static int dp(android.content.Context c, int value) {
+        return Math.round(value * c.getResources().getDisplayMetrics().density);
+    }
+
+    private static android.graphics.drawable.GradientDrawable round(android.content.Context c, int color, int radius) {
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(c, radius));
+        return shape;
+    }
+
+    private static ImageView icon(android.content.Context c, int res, int tint) {
+        ImageView image = new ImageView(c);
+        image.setImageResource(res);
+        image.setColorFilter(tint);
+        return image;
+    }
+
+    private static ImageView button(android.content.Context c, int res, String description, int tint, Runnable tap) {
+        ImageView image = icon(c, res, tint);
+        image.setPadding(dp(c, 12), dp(c, 12), dp(c, 12), dp(c, 12));
+        image.setContentDescription(description);
+        image.setOnClickListener(v -> tap.run());
+        image.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 48), dp(c, 48)));
+        return image;
+    }
+
+    private static String languageName(String ext) {
+        switch (ext) {
+            case "java": return "Java";
+            case "kt": case "kts": return "Kotlin";
+            case "c": case "h": return "C";
+            case "cpp": case "cc": case "cxx": case "hpp": case "hh": case "hxx": return "C++";
+            case "py": return "Python";
+            case "js": case "jsx": return "JavaScript";
+            case "json": return "JSON";
+            case "xml": case "svg": return "XML";
+            case "html": case "htm": return "HTML";
+            case "sh": return "Shell";
+            case "smali": return "Smali";
+            default: return "Text";
+        }
+    }
+
+    /** Classes and functions of the file; tapping one jumps to its line. */
+    private static void outline(MainActivity a, Lint.Editor input, java.util.function.IntConsumer jump) {
+        Pattern declaration = Pattern.compile("^\\s*(?:(?:public|private|protected|static|final|abstract|synchronized|"
+                + "override|suspend|export|async)\\s+)*(?:(?:class|interface|enum|record|struct|fun|def|function|func|fn)\\s+\\w.*"
+                + "|(?!(?:return|new|else|throw)\\b)[\\w<>\\[\\].,]+\\s+\\w+\\s*\\([^;=]*)$");
+        String[] lines = input.getText().toString().split("\n", -1);
+        List<String> names = new ArrayList<>();
+        List<Integer> numbers = new ArrayList<>();
+        for (int i = 0; i < lines.length && names.size() < 1000; i++) {
+            if (lines[i].length() > 300 || !declaration.matcher(lines[i]).find()) continue;
+            names.add((i + 1) + "  " + lines[i].replace("{", "").trim());
+            numbers.add(i);
+        }
+        if (names.isEmpty()) { a.toast("No classes or functions found"); return; }
+        new MaterialAlertDialogBuilder(a).setTitle("Outline")
+                .setItems(names.toArray(new String[0]), (d, i) -> jump.accept(numbers.get(i))).show();
+    }
+
+    private static LinearLayout findBar(MainActivity a, Lint.Editor input, ScrollView scroll, int tint) {
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(a, 16), dp(a, 4), dp(a, 4), dp(a, 4));
+        EditText query = new EditText(a);
+        query.setSingleLine();
+        query.setHint("Search");
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        bar.addView(query, new LinearLayout.LayoutParams(0, -2, 1));
+        int[] at = {-1};
+        java.util.function.IntConsumer move = direction -> {
+            String text = input.getText().toString(), wanted = query.getText().toString();
+            if (wanted.isEmpty()) return;
+            Matcher m = Pattern.compile(Pattern.quote(wanted), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE).matcher(text);
+            List<Integer> hits = new ArrayList<>();
+            while (m.find() && hits.size() < 10000) hits.add(m.start());
+            if (hits.isEmpty()) { a.toast("Nothing found"); return; }
+            int index = direction > 0 ? 0 : hits.size() - 1;
+            for (int i = 0; i < hits.size(); i++) {
+                if (direction > 0 && hits.get(i) > at[0]) { index = i; break; }
+                if (direction < 0 && hits.get(i) < at[0]) index = i;
+            }
+            at[0] = hits.get(index);
+            for (android.text.style.BackgroundColorSpan s : input.getText().getSpans(0, text.length(),
+                    android.text.style.BackgroundColorSpan.class)) input.getText().removeSpan(s);
+            input.getText().setSpan(new android.text.style.BackgroundColorSpan(0x66FFB300), at[0],
+                    Math.min(text.length(), at[0] + wanted.length()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (input.isFocusable()) input.setSelection(at[0]);
+            if (input.getLayout() != null) scroll.smoothScrollTo(0, Math.max(0,
+                    input.getLayout().getLineTop(input.getLayout().getLineForOffset(at[0])) - scroll.getHeight() / 3));
+        };
+        query.setOnEditorActionListener((v, id, e) -> { move.accept(1); return true; });
+        bar.addView(button(a, R.drawable.ic_up, "Previous match", tint, () -> move.accept(-1)));
+        ImageView down = button(a, R.drawable.ic_up, "Next match", tint, () -> move.accept(1));
+        down.setRotation(180);
+        bar.addView(down);
+        return bar;
     }
 
     private static final class Edit {

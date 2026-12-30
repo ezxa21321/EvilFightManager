@@ -122,54 +122,66 @@ final class Lint {
         }
     }
 
-    /** An EditText that draws a custom warning triangle beside every problem line. */
+    /** An EditText with a line number gutter; numbers of problem lines are amber. */
     static final class Editor extends EditText {
         private SortedMap<Integer, String> problems = new TreeMap<>();
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** Offsets where lines start; rebuilt after the text changes. */
+        private int[] starts;
 
-        Editor(Context context) { super(context); }
+        Editor(Context context) {
+            super(context);
+            addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+                public void onTextChanged(CharSequence s, int a, int b, int c) { starts = null; }
+                public void afterTextChanged(android.text.Editable s) { }
+            });
+        }
 
         void show(SortedMap<Integer, String> found) {
             problems = found;
             invalidate();
         }
 
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            if (getLayout() == null) return;
-            float d = getResources().getDisplayMetrics().density;
-            int logical = 0, from = 0;
-            String text = getText().toString();
-            for (Map.Entry<Integer, String> problem : problems.entrySet()) {
-                while (logical < problem.getKey() && text.indexOf('\n', from) >= 0) {
-                    from = text.indexOf('\n', from) + 1;
-                    logical++;
-                }
-                int row = getLayout().getLineForOffset(from);
-                float x = getScrollX() + getWidth() - 18 * d;
-                float y = getTotalPaddingTop() + (getLayout().getLineTop(row) + getLayout().getLineBottom(row)) / 2f;
-                triangle(canvas, x, y, 7 * d);
-            }
+        /** Offset of the first character of a line, counted from 0. */
+        int lineStart(int line) {
+            int[] all = starts();
+            return all[Math.max(0, Math.min(line, all.length - 1))];
         }
 
-        private void triangle(Canvas canvas, float x, float y, float r) {
-            Path path = new Path();
-            path.moveTo(x, y - r);
-            path.lineTo(x + r * 1.1f, y + r * 0.85f);
-            path.lineTo(x - r * 1.1f, y + r * 0.85f);
-            path.close();
-            paint.setStyle(Paint.Style.FILL_AND_STROKE);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            paint.setStrokeWidth(r * 0.55f);
-            paint.setShader(new LinearGradient(x, y - r, x, y + r, 0xFFFFE57F, 0xFFFFB300, Shader.TileMode.CLAMP));
-            canvas.drawPath(path, paint);
-            paint.setShader(null);
-            paint.setColor(0xFF3E2723);
-            paint.setStrokeWidth(r * 0.28f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            canvas.drawLine(x, y - r * 0.3f, x, y + r * 0.2f, paint);
-            canvas.drawPoint(x, y + r * 0.6f, paint);
-            paint.setColor(0xFFFFB300);
+        private int[] starts() {
+            if (starts != null) return starts;
+            CharSequence text = getText();
+            int count = 1;
+            for (int i = 0; i < text.length(); i++) if (text.charAt(i) == '\n') count++;
+            int[] found = new int[count];
+            for (int i = 0, n = 1; i < text.length(); i++) if (text.charAt(i) == '\n') found[n++] = i + 1;
+            return starts = found;
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            android.text.Layout layout = getLayout();
+            Rect clip = new Rect();
+            if (layout == null || !canvas.getClipBounds(clip)) return;
+            float d = getResources().getDisplayMetrics().density;
+            int[] all = starts();
+            int top = getTotalPaddingTop();
+            int firstRow = layout.getLineForVertical(clip.top - top);
+            int lastRow = layout.getLineForVertical(clip.bottom - top);
+            int line = Arrays.binarySearch(all, layout.getLineStart(firstRow));
+            if (line < 0) line = -line - 2;
+            paint.setTextSize(getTextSize() * 0.85f);
+            paint.setTypeface(Typeface.MONOSPACE);
+            paint.setTextAlign(Paint.Align.RIGHT);
+            float x = getScrollX() + getPaddingLeft() - 8 * d;
+            for (int row = firstRow; row <= lastRow; row++) {
+                int offset = layout.getLineStart(row);
+                while (line + 1 < all.length && all[line + 1] <= offset) line++;
+                if (all[line] != offset) continue; // a wrapped tail has no number
+                paint.setColor(problems.containsKey(line) ? 0xFFF2A93B : (getCurrentTextColor() & 0xFFFFFF) | 0x70000000);
+                canvas.drawText(String.valueOf(line + 1), x, top + layout.getLineBaseline(row), paint);
+            }
         }
     }
 }

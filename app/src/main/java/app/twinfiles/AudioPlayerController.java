@@ -16,7 +16,13 @@ public class AudioPlayerController {
     private Listener listener;
 
     public AudioPlayerController(@NonNull Context ctx) {
-        player = new ExoPlayer.Builder(ctx).build();
+        // audio focus: pause for calls and other players, and when headphones are unplugged
+        player = new ExoPlayer.Builder(ctx)
+                .setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                        .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                        .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+                .setHandleAudioBecomingNoisy(true)
+                .build();
         player.addListener(new Player.Listener() {
             @Override public void onIsPlayingChanged(boolean isPlaying) { notifyListener(); }
             @Override public void onPlaybackStateChanged(int state) { notifyListener(); }
@@ -34,7 +40,14 @@ public class AudioPlayerController {
         player.play();
     }
 
-    public void toggle() { if (player.isPlaying()) player.pause(); else player.play(); }
+    public void toggle() {
+        if (player.isPlaying()) { player.pause(); return; }
+        if (player.getPlaybackState() == Player.STATE_ENDED) player.seekTo(0, 0L);
+        player.play();
+    }
+    public void previous() { player.seekToPrevious(); }
+    public void seekTo(long ms) { player.seekTo(ms); }
+    public long positionMs() { return Math.max(0, player.getCurrentPosition()); }
     public void next() { if (player.hasNextMediaItem()) player.seekToNextMediaItem(); }
     public boolean isPlaying() { return player.isPlaying(); }
     public int currentIndex() { return Math.max(0, player.getCurrentMediaItemIndex()); }
