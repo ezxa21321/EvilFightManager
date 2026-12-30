@@ -21,7 +21,7 @@ final class Term {
 
     static void open(MainActivity a, File dir, boolean root) { open(a, dir, root, null); }
 
-    static void open(MainActivity a, File dir, boolean root, String command) {
+    static void open(MainActivity a, File dir, boolean root, String startCommand) {
         Dialog dialog = new Dialog(a, android.R.style.Theme_Black_NoTitleBar);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -98,9 +98,9 @@ final class Term {
         dialog.show();
         input.requestFocus();
         if (shell == null || !shell.isAlive() || shellIsRoot != root) { stop(); start(a, root, dir); }
-        if (command != null) {
-            print(prompt.getText() + command + "\n");
-            send(a, root, "cd '" + dir.getPath().replace("'", "'\\''") + "' && " + command
+        if (startCommand != null) {
+            print(prompt.getText() + startCommand + "\n");
+            send(a, root, "cd '" + dir.getPath().replace("'", "'\\''") + "' && " + startCommand
                     + "\nprintf '__P__%s\\n' \"$PWD\"\n");
         }
     }
