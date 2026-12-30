@@ -19,7 +19,9 @@ final class Term {
     private static TextView out, prompt;
     private static ScrollView scroll;
 
-    static void open(MainActivity a, File dir, boolean root) {
+    static void open(MainActivity a, File dir, boolean root) { open(a, dir, root, null); }
+
+    static void open(MainActivity a, File dir, boolean root, String command) {
         Dialog dialog = new Dialog(a, android.R.style.Theme_Black_NoTitleBar);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -96,6 +98,11 @@ final class Term {
         dialog.show();
         input.requestFocus();
         if (shell == null || !shell.isAlive() || shellIsRoot != root) { stop(); start(a, root, dir); }
+        if (command != null) {
+            print(prompt.getText() + command + "\n");
+            send(a, root, "cd '" + dir.getPath().replace("'", "'\\''") + "' && " + command
+                    + "\nprintf '__P__%s\\n' \"$PWD\"\n");
+        }
     }
 
     private static TextView mono(MainActivity a) {

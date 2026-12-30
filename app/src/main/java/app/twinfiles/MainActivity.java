@@ -355,7 +355,10 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setPadding(dp(12), dp(8), dp(12), dp(8));
-        dock.setBackground(pill(color(com.google.android.material.R.attr.colorSurfaceContainerHigh), 28, Color.TRANSPARENT));
+        android.graphics.drawable.GradientDrawable panel = new android.graphics.drawable.GradientDrawable();
+        panel.setColor(color(com.google.android.material.R.attr.colorSurfaceContainerHigh));
+        panel.setCornerRadii(new float[]{dp(28), dp(28), dp(28), dp(28), 0, 0, 0, 0});
+        dock.setBackground(panel);
         dock.setElevation(dp(6));
 
         int[] icons = {R.drawable.ic_back, R.drawable.ic_forward, R.drawable.ic_add, R.drawable.ic_swap, R.drawable.ic_up};
@@ -373,6 +376,9 @@ public class MainActivity extends AppCompatActivity {
                     : com.google.android.material.R.attr.materialIconButtonStyle);
             btn.setIconResource(icons[i]);
             btn.setIconPadding(0);
+            btn.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+            btn.setPadding(0, 0, 0, 0);
+            btn.setGravity(Gravity.CENTER);
             btn.setContentDescription(labels[i]);
             final Runnable tap = taps[i];
             btn.setOnClickListener(v -> {
@@ -380,16 +386,15 @@ public class MainActivity extends AppCompatActivity {
                         .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120));
                 tap.run();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(primary ? dp(64) : dp(48), dp(48));
-            if (i > 0) lp.setMarginStart(dp(6));
-            dock.addView(btn, lp);
+            FrameLayout slot = new FrameLayout(this);
+            slot.addView(btn, new FrameLayout.LayoutParams(dp(primary ? 64 : 48), dp(48), Gravity.CENTER));
+            dock.addView(slot, new LinearLayout.LayoutParams(0, dp(56), 1));
         }
 
         FrameLayout stage = new FrameLayout(this);
         stage.addView(screen);
-        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        dockLp.setMargins(dp(16), 0, dp(16), dp(20));
-        stage.addView(dock, dockLp);
+        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+                stage.addView(dock, dockLp);
 
         snow = new Snow(this, dock);
         snow.setVisibility(prefs().getBoolean("snow", true) ? View.VISIBLE : View.GONE);
@@ -615,13 +620,7 @@ public class MainActivity extends AppCompatActivity {
         rLp.topMargin = dp(8);
         runBtn.setOnClickListener(v -> {
             dialog.dismiss();
-            String cmd = "sh " + q(sh) + " " + args.getText().toString().trim();
-            if (!inBg[0]) Term.open(this, sh.getParentFile(), false);
-            run(() -> {
-                String out = exec(cmd, new File[]{sh.getParentFile()}, false);
-                runOnUiThread(() -> new MaterialAlertDialogBuilder(this).setTitle("Output")
-                        .setMessage(out).setPositiveButton("Close", null).show());
-            });
+            runScript(sh, args.getText().toString(), vars.getText().toString(), false, !inBg[0]);
         });
         root.addView(runBtn, rLp);
 
@@ -632,11 +631,7 @@ public class MainActivity extends AppCompatActivity {
         rootRun.setCornerRadius(dp(24));
         rootRun.setOnClickListener(v -> {
             dialog.dismiss();
-            run(() -> {
-                String out = exec("sh " + q(sh) + " " + args.getText().toString().trim(), new File[]{sh.getParentFile()}, true);
-                runOnUiThread(() -> new MaterialAlertDialogBuilder(this).setTitle("Output")
-                        .setMessage(out).setPositiveButton("Close", null).show());
-            });
+            runScript(sh, args.getText().toString(), vars.getText().toString(), true, !inBg[0]);
         });
         MaterialButton editBtn = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         editBtn.setText("Edit");
@@ -658,6 +653,36 @@ public class MainActivity extends AppCompatActivity {
 
         dialog.setContentView(scroll);
         dialog.show();
+    }
+
+    /** Runs a .sh file in the terminal window or in the background with its output in a dialog. */
+    private void runScript(File sh, String args, String vars, boolean asRoot, boolean inTerminal) {
+        File script = sh;
+        try {
+            // sh cannot execute Windows line endings, so such a file is run from a cleaned copy
+            if (sh.canRead() && sh.length() < 2_000_000) {
+                String body = new String(Files.readAllBytes(sh.toPath()), java.nio.charset.StandardCharsets.ISO_8859_1);
+                if (body.indexOf('\r') >= 0) {
+                    script = new File(getExternalCacheDir(), sh.getName());
+                    Files.write(script.toPath(), body.replace("\r", "").getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
+                }
+            }
+        } catch (IOException e) { toast(e.getMessage()); return; }
+        String command = (vars.trim().isEmpty() ? "" : vars.trim() + " ") + "sh " + q(script) + " " + args.trim();
+        if (inTerminal) {
+            Term.open(this, sh.getParentFile(), asRoot, command);
+            return;
+        }
+        toast("Running " + sh.getName() + "…");
+        new Thread(() -> {
+            String out = exec(command, new File[]{sh.getParentFile()}, asRoot);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                new MaterialAlertDialogBuilder(this).setTitle("Output")
+                        .setMessage(out).setPositiveButton("Close", null).show();
+                reload();
+            });
+        }).start();
     }
 
     private void detailsSheet(File f, File otherDir) {
@@ -1217,12 +1242,12 @@ public class MainActivity extends AppCompatActivity {
 
     static String exec(String command, File[] cwd, boolean asRoot) {
         try {
-            String script = "cd " + q(cwd[0]) + " || exit 1\n" + command + "\necho; echo __CWD__$PWD";
+            String script = "cd " + q(cwd[0]) + " || exit 1\n" + command + "\necho \"[exit code $?]\"; echo __CWD__$PWD";
             java.lang.Process p = asRoot ? Access.start(script, null)
                     : new ProcessBuilder("sh", "-c", script).redirectErrorStream(true).start();
             p.getOutputStream().close();
             Handler timer = new Handler(Looper.getMainLooper());
-            timer.postDelayed(p::destroyForcibly, 30000);
+            timer.postDelayed(p::destroyForcibly, 600000);
             StringBuilder text = new StringBuilder();
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
                 for (String line; (line = reader.readLine()) != null; ) {
