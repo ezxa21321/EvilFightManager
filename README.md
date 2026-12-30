@@ -34,7 +34,7 @@
 | **Archives** | Browse ZIP, RAR, 7z, TAR, APK, JAR and Minecraft Bedrock packs; extract and compress |
 | **Editor** | Syntax colors, undo and redo, warning markers, paged view for huge text files |
 | **Android tools** | APK installer, signing, app info editing, app extraction, XML, DEX and ARSC tools |
-| **Media** | Music player with lyrics, swipeable image viewer with crop, video, SVG, fonts, HTML |
+| **Media** | Music player with lyrics, swipeable image viewer with crop, video, SVG, fonts |
 | **Look** | Light and dark themes, Monet colors, font size, animations and falling snow |
 
 ## Good to know
