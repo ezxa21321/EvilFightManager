@@ -19,49 +19,217 @@ import java.util.function.*;
 /** Bottom sheets: appearance, age encryption, font viewer. */
 final class Screens {
     static void appearance(MainActivity a) {
-        LinearLayout box = box(a, "Appearance");
-        SharedPreferences p = a.getSharedPreferences("MainActivity", 0);
-        label(box, "Theme");
-        choice(box, new String[]{"System", "Light", "Dark"}, p.getInt("theme", 2), i -> {
-            p.edit().putInt("theme", i).apply();
-            a.getDelegate().setLocalNightMode(a.nightMode(i));
+        SharedPreferences prefs = a.getSharedPreferences("MainActivity", 0);
+        android.app.Dialog page = new android.app.Dialog(a, R.style.App);
+        LinearLayout root = new LinearLayout(a);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(attr(root, com.google.android.material.R.attr.colorSurface));
+
+        LinearLayout header = new LinearLayout(a);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(a.dp(18), a.dp(6), a.dp(18), a.dp(6));
+        TextView back = text(header, "‹", 34, attr(root, com.google.android.material.R.attr.colorOnSurface));
+        back.setGravity(Gravity.CENTER);
+        back.setOnClickListener(v -> page.dismiss());
+        TextView heading = text(header, "Appearance", 22, attr(root, com.google.android.material.R.attr.colorOnSurface));
+        heading.setPadding(a.dp(18), 0, 0, 0);
+        root.addView(header, new LinearLayout.LayoutParams(-1, a.dp(58)));
+
+        ScrollView scroll = new ScrollView(a);
+        LinearLayout content = new LinearLayout(a);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(a.dp(18), a.dp(8), a.dp(18), a.dp(28));
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // Compact file-manager preview, matching the reference screen's top illustration.
+        LinearLayout preview = new LinearLayout(a);
+        preview.setOrientation(LinearLayout.VERTICAL);
+        preview.setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12));
+        GradientDrawable frame = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF8DC9ED, 0xFFB8B8F2});
+        frame.setCornerRadius(a.dp(30));
+        frame.setStroke(a.dp(5), 0x668AC9EE);
+        preview.setBackground(frame);
+        LinearLayout sample = new LinearLayout(a);
+        sample.setOrientation(LinearLayout.VERTICAL);
+        sample.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
+        sample.setBackground(round(a, 0xFFF0F3F8, 24));
+        LinearLayout tabs = new LinearLayout(a);
+        TextView download = text(tabs, "▰  Download", 12, Color.WHITE);
+        download.setGravity(Gravity.CENTER);
+        download.setBackground(round(a, 0xFF326D88, 30));
+        tabs.addView(download, new LinearLayout.LayoutParams(0, a.dp(36), 1));
+        TextView camera = text(tabs, "▰  Camera", 12, 0xFF343A40);
+        camera.setGravity(Gravity.CENTER);
+        tabs.addView(camera, new LinearLayout.LayoutParams(0, a.dp(36), 1));
+        sample.addView(tabs);
+        String[][] rows = {
+                {"▣  Books\nFolder", "▣  sea.jpg\n5.2 MB"},
+                {"●  player.apk\n48 MB", "▥  trip.mp4\n214 MB"},
+                {"▤  ticket.pdf\n0.91 MB", "⋮"}
+        };
+        for (int r = 0; r < rows.length; r++) {
+            LinearLayout row = new LinearLayout(a);
+            for (int c = 0; c < 2; c++) {
+                TextView cell = text(row, rows[r][c], 12, 0xFF263746);
+                cell.setGravity(Gravity.CENTER_VERTICAL);
+                cell.setPadding(a.dp(10), a.dp(4), a.dp(4), a.dp(4));
+                cell.setBackground(round(a, r == 1 && c == 0 ? 0xFFD4E7F4 : 0xFFF8FAFD, 10));
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, a.dp(48), 1);
+                cp.setMargins(a.dp(2), a.dp(2), a.dp(2), a.dp(2));
+                row.addView(cell, cp);
+            }
+            sample.addView(row);
+        }
+        TextView copy = text(sample, "➜  Copy       ▣       ▤       ⋮", 14, 0xFF174E68);
+        copy.setGravity(Gravity.CENTER);
+        copy.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
+        copy.setBackground(round(a, 0xFF9DD4F0, 30));
+        LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(-2, -2);
+        copyLp.gravity = Gravity.CENTER;
+        sample.addView(copy, copyLp);
+        preview.addView(sample);
+        LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(-1, a.dp(208));
+        previewLp.bottomMargin = a.dp(16);
+        content.addView(preview, previewLp);
+
+        section(content, "Theme");
+        MaterialButtonToggleGroup theme = new MaterialButtonToggleGroup(a);
+        theme.setSingleSelection(true);
+        theme.setSelectionRequired(true);
+        String[] modes = {"◉  System", "☼  Light", "☾  Dark"};
+        int modeSaved = Math.max(0, Math.min(2, prefs.getInt("theme", 2)));
+        for (int i = 0; i < modes.length; i++) {
+            MaterialButton b = segment(theme, modes[i]);
+            b.setTextSize(12);
+            if (i == modeSaved) theme.check(b.getId());
+        }
+        theme.addOnButtonCheckedListener((group, id, checked) -> {
+            if (!checked) return;
+            int index = group.indexOfChild(group.findViewById(id));
+            prefs.edit().putInt("theme", index).apply();
+            a.getDelegate().setLocalNightMode(a.nightMode(index));
         });
-        toggle(box, "Pure black", p.getBoolean("black", false), on -> {
-            p.edit().putBoolean("black", on).apply();
-            a.recreate();
-        });
-        label(box, "Color palette");
-        label(box, "Choose an accent inspired by the colors in your wallpaper.");
-        String[] palettes = {"Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
-        for (int start = 1; start < MainActivity.ACCENT_NAMES.length; start += 2) {
-            LinearLayout swatches = new LinearLayout(a);
-            for (int index = start; index < Math.min(start + 2, MainActivity.ACCENT_NAMES.length); index++) {
-                final int selected = index;
-                MaterialButton swatch = new MaterialButton(a);
-                swatch.setText((p.getInt("accent", 0) == selected ? "✓  " : "") + palettes[selected - 1]);
-                swatch.setTextColor(Color.WHITE);
-                swatch.setTextSize(13);
-                swatch.setCornerRadius(a.dp(18));
-                swatch.setBackgroundTintList(android.content.res.ColorStateList.valueOf(MainActivity.ACCENTS[selected]));
-                swatch.setOnClickListener(v -> {
-                    p.edit().putInt("accent", selected).apply();
+        content.addView(theme, new LinearLayout.LayoutParams(-1, a.dp(52)));
+
+        settingCard(content, "Pure black", "Saves battery on OLED screens",
+                prefs.getBoolean("black", false), on -> {
+                    prefs.edit().putBoolean("black", on).apply();
+                    page.dismiss();
                     a.recreate();
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, a.dp(52), 1);
-                lp.setMargins(0, a.dp(3), a.dp(6), a.dp(3));
-                swatches.addView(swatch, lp);
-            }
-            box.addView(swatches);
+        section(content, "Colors");
+        settingCard(content, "Dynamic color", "Colors follow your wallpaper",
+                prefs.getBoolean("dynamicColor", true), on -> {
+                    prefs.edit().putBoolean("dynamicColor", on).apply();
+                    page.dismiss();
+                    a.recreate();
+                });
+
+        section(content, "Contrast");
+        MaterialButtonToggleGroup contrast = new MaterialButtonToggleGroup(a);
+        contrast.setSingleSelection(true);
+        contrast.setSelectionRequired(true);
+        String[] levels = {"Standard", "Medium", "High"};
+        int contrastSaved = Math.max(0, Math.min(2, prefs.getInt("contrast", 0)));
+        for (int i = 0; i < levels.length; i++) {
+            MaterialButton b = segment(contrast, levels[i]);
+            b.setTextSize(12);
+            if (i == contrastSaved) contrast.check(b.getId());
         }
-        button(box, (p.getInt("accent", 0) == 0 ? "✓  " : "") + "Wallpaper colors", () -> {
-            p.edit().putInt("accent", 0).putBoolean("dynamicColor", true).apply();
+        contrast.addOnButtonCheckedListener((group, id, checked) -> {
+            if (checked) prefs.edit().putInt("contrast", group.indexOfChild(group.findViewById(id))).apply();
+        });
+        content.addView(contrast, new LinearLayout.LayoutParams(-1, a.dp(52)));
+
+        section(content, "Motion");
+        settingCard(content, "Less motion", "Calm animations without bouncing",
+                prefs.getBoolean("lessMotion", false), on ->
+                        prefs.edit().putBoolean("lessMotion", on).apply());
+
+        section(content, "Colors");
+        String[] names = {"Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
+        int[] fills = {0xFF9BD5F1, 0xFF8FE2D5, 0xFFB7E8A6, 0xFFFFD17C,
+                0xFFFFA47E, 0xFFF39DB4, 0xFFE7A6E7, 0xFFB9B7F2};
+        int[] blobs = {0xFF326D88, 0xFF126C62, 0xFF3D6744, 0xFF866019,
+                0xFF89513A, 0xFF8E4C60, 0xFF754B7C, 0xFF555B8B};
+        for (int row = 0; row < 2; row++) {
+            LinearLayout swatches = new LinearLayout(a);
+            for (int col = 0; col < 4; col++) {
+                final int index = row * 4 + col + 1;
+                LinearLayout tile = new LinearLayout(a);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setGravity(Gravity.CENTER);
+                FrameLayout colorTile = new FrameLayout(a);
+                GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[]{fills[index - 1], Color.rgb(
+                                Math.min(255, Color.red(fills[index - 1]) + 18),
+                                Math.min(255, Color.green(fills[index - 1]) + 12),
+                                Math.min(255, Color.blue(fills[index - 1]) + 8))});
+                bg.setCornerRadius(a.dp(18));
+                colorTile.setBackground(bg);
+                TextView blob = new TextView(a);
+                blob.setText(prefs.getInt("accent", 0) == index ? "✓" : "●");
+                blob.setTextSize(25);
+                blob.setTextColor(Color.WHITE);
+                blob.setGravity(Gravity.CENTER);
+                blob.setBackground(round(a, blobs[index - 1], 40));
+                colorTile.addView(blob, new FrameLayout.LayoutParams(a.dp(54), a.dp(54), Gravity.CENTER));
+                tile.addView(colorTile, new LinearLayout.LayoutParams(-1, a.dp(76)));
+                TextView name = text(tile, names[index - 1], 11,
+                        attr(tile, com.google.android.material.R.attr.colorOnSurfaceVariant));
+                name.setGravity(Gravity.CENTER);
+                tile.setOnClickListener(v -> {
+                    prefs.edit().putInt("accent", index).apply();
+                    page.dismiss();
+                    a.recreate();
+                });
+                swatches.addView(tile, new LinearLayout.LayoutParams(0, -2, 1));
+            }
+            content.addView(swatches);
+        }
+        button(content, "Use wallpaper colors", () -> {
+            prefs.edit().putInt("accent", 0).putBoolean("dynamicColor", true).apply();
+            page.dismiss();
             a.recreate();
         });
-        toggle(box, "Dynamic color", p.getBoolean("dynamicColor", true), on -> {
-            p.edit().putBoolean("dynamicColor", on).apply();
-            a.recreate();
-        });
-        show(box);
+
+        page.setContentView(root);
+        page.show();
+        android.view.Window window = page.getWindow();
+        if (window != null) window.setLayout(-1, -1);
+    }
+
+    private static void section(LinearLayout parent, String title) {
+        TextView label = text(parent, title, 14, 0xFF326D88);
+        label.setTypeface(Typeface.DEFAULT_BOLD);
+        label.setPadding(0, 0, 0, 0);
+        label.setTextSize(14);
+        label.setPadding(0, 0, 0, 0);
+        label.setTranslationY(0);
+    }
+
+    private static void settingCard(LinearLayout parent, String title, String subtitle, boolean checked,
+            Consumer<Boolean> change) {
+        LinearLayout card = new LinearLayout(parent.getContext());
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(18, 12, 12, 12);
+        card.setBackground(round((MainActivity) parent.getContext(),
+                attr(parent, com.google.android.material.R.attr.colorSurfaceContainerHigh), 18));
+        LinearLayout labels = new LinearLayout(parent.getContext());
+        labels.setOrientation(LinearLayout.VERTICAL);
+        text(labels, title, 16, attr(parent, com.google.android.material.R.attr.colorOnSurface));
+        text(labels, subtitle, 13, attr(parent, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        card.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        MaterialSwitch toggle = new MaterialSwitch(parent.getContext());
+        toggle.setChecked(checked);
+        toggle.setOnCheckedChangeListener((button, on) -> change.accept(on));
+        card.addView(toggle);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = 4;
+        lp.bottomMargin = 4;
+        parent.addView(card, lp);
     }
 
     static void age(MainActivity a, File file, File other, boolean encrypt) {
