@@ -160,7 +160,7 @@ final class Screens {
                 prefs.getBoolean("lessMotion", false), on ->
                         prefs.edit().putBoolean("lessMotion", on).apply());
 
-        section(content, "Colors");
+        section(content, "Color palette");
         String[] names = {"Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
         int[] fills = {0xFF9BD5F1, 0xFF8FE2D5, 0xFFB7E8A6, 0xFFFFD17C,
                 0xFFFFA47E, 0xFFF39DB4, 0xFFE7A6E7, 0xFFB9B7F2};
@@ -180,6 +180,8 @@ final class Screens {
                                 Math.min(255, Color.green(fills[index - 1]) + 12),
                                 Math.min(255, Color.blue(fills[index - 1]) + 8))});
                 bg.setCornerRadius(a.dp(18));
+                if (prefs.getInt("accent", 0) == index)
+                    bg.setStroke(a.dp(3), attr(root, com.google.android.material.R.attr.colorPrimary));
                 colorTile.setBackground(bg);
                 TextView blob = new TextView(a);
                 blob.setText(prefs.getInt("accent", 0) == index ? "✓" : "●");
