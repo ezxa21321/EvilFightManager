@@ -56,11 +56,17 @@ final class Screens {
         sample.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
         sample.setBackground(round(a, 0xFFF0F3F8, 24));
         LinearLayout tabs = new LinearLayout(a);
-        TextView download = text(tabs, "▰  Download", 12, Color.WHITE);
+        TextView download = new TextView(a);
+        download.setText("▰  Download");
+        download.setTextSize(12);
+        download.setTextColor(Color.WHITE);
         download.setGravity(Gravity.CENTER);
         download.setBackground(round(a, 0xFF326D88, 30));
         tabs.addView(download, new LinearLayout.LayoutParams(0, a.dp(36), 1));
-        TextView camera = text(tabs, "▰  Camera", 12, 0xFF343A40);
+        TextView camera = new TextView(a);
+        camera.setText("▰  Camera");
+        camera.setTextSize(12);
+        camera.setTextColor(0xFF343A40);
         camera.setGravity(Gravity.CENTER);
         tabs.addView(camera, new LinearLayout.LayoutParams(0, a.dp(36), 1));
         sample.addView(tabs);
@@ -72,7 +78,10 @@ final class Screens {
         for (int r = 0; r < rows.length; r++) {
             LinearLayout row = new LinearLayout(a);
             for (int c = 0; c < 2; c++) {
-                TextView cell = text(row, rows[r][c], 12, 0xFF263746);
+                TextView cell = new TextView(a);
+                cell.setText(rows[r][c]);
+                cell.setTextSize(12);
+                cell.setTextColor(0xFF263746);
                 cell.setGravity(Gravity.CENTER_VERTICAL);
                 cell.setPadding(a.dp(10), a.dp(4), a.dp(4), a.dp(4));
                 cell.setBackground(round(a, r == 1 && c == 0 ? 0xFFD4E7F4 : 0xFFF8FAFD, 10));
@@ -82,7 +91,10 @@ final class Screens {
             }
             sample.addView(row);
         }
-        TextView copy = text(sample, "➜  Copy       ▣       ▤       ⋮", 14, 0xFF174E68);
+        TextView copy = new TextView(a);
+        copy.setText("➜  Copy       ▣       ▤       ⋮");
+        copy.setTextSize(14);
+        copy.setTextColor(0xFF174E68);
         copy.setGravity(Gravity.CENTER);
         copy.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
         copy.setBackground(round(a, 0xFF9DD4F0, 30));
@@ -204,10 +216,10 @@ final class Screens {
     private static void section(LinearLayout parent, String title) {
         TextView label = text(parent, title, 14, 0xFF326D88);
         label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setPadding(0, 0, 0, 0);
-        label.setTextSize(14);
-        label.setPadding(0, 0, 0, 0);
-        label.setTranslationY(0);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) label.getLayoutParams();
+        lp.topMargin = parent.getContext().getResources().getDisplayMetrics().densityDpi / 8;
+        lp.bottomMargin = parent.getContext().getResources().getDisplayMetrics().densityDpi / 16;
+        label.setLayoutParams(lp);
     }
 
     private static void settingCard(LinearLayout parent, String title, String subtitle, boolean checked,
