@@ -2,7 +2,7 @@ plugins { id "com.android.application" }
 android {
     namespace "app.twinfiles"
     compileSdk 36
-    defaultConfig { applicationId "app.twinfiles"; minSdk 29; targetSdk 35; versionCode 2; versionName "1.2" }
+    defaultConfig { applicationId "app.twinfiles"; minSdk 29; targetSdk 35; versionCode 2; versionName "1.3" }
     packaging { resources { excludes += ["META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/DEPENDENCIES", "META-INF/versions/**"] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
