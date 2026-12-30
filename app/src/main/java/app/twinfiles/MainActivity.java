@@ -113,6 +113,12 @@ public class MainActivity extends AppCompatActivity {
         }
 
         void animate(int direction) {
+            if (prefs().getBoolean("lessMotion", false)) {
+                list.animate().cancel();
+                list.setAlpha(1f);
+                list.setTranslationX(0);
+                return;
+            }
             list.animate().cancel();
             list.setAlpha(0f);
             list.setTranslationX(direction * dp(28));
@@ -385,8 +391,9 @@ public class MainActivity extends AppCompatActivity {
             btn.setContentDescription(labels[i]);
             final Runnable tap = taps[i];
             btn.setOnClickListener(v -> {
-                v.animate().scaleX(0.82f).scaleY(0.82f).setDuration(80)
-                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120));
+                if (!prefs().getBoolean("lessMotion", false))
+                    v.animate().scaleX(0.82f).scaleY(0.82f).setDuration(80)
+                            .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120));
                 tap.run();
             });
             FrameLayout slot = new FrameLayout(this);
