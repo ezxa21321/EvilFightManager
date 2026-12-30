@@ -2,7 +2,9 @@ package app.twinfiles;
 
 import android.content.*;
 import android.graphics.*;
-import android.text.InputType;
+import android.graphics.drawable.GradientDrawable;
+import android.text.*;
+import app.twinfiles.R;
 import android.view.*;
 import android.widget.*;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -40,26 +42,175 @@ final class Screens {
     }
 
     static void age(MainActivity a, File file, File other, boolean encrypt) {
-        LinearLayout box = box(a, encrypt ? "Encrypt" : "Decrypt");
-        label(box, file.getName());
-        EditText pass = password(box, "Password");
-        EditText again = encrypt ? password(box, "Password once more") : null;
-        if (encrypt) label(box, "⚠ A lost password cannot be restored");
-        int[] where = {0};
-        label(box, "Save to");
-        choice(box, new String[]{"Here", "Other pane"}, 0, i -> where[0] = i);
-        BottomSheetDialog[] sheet = new BottomSheetDialog[1];
-        button(box, encrypt ? "Encrypt" : "Decrypt", () -> {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(a.dp(16), 0, a.dp(16), a.dp(24));
+        box.addView(new com.google.android.material.bottomsheet.BottomSheetDragHandleView(a));
+        String action = encrypt ? "Encrypt" : "Decrypt";
+
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = icon(a, R.drawable.ic_lock, attr(box, com.google.android.material.R.attr.colorOnSecondaryContainer));
+        icon.setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(14));
+        icon.setBackground(round(a, attr(box, com.google.android.material.R.attr.colorSecondaryContainer), 20));
+        head.addView(icon, a.dp(52), a.dp(52));
+        LinearLayout titles = new LinearLayout(a);
+        titles.setOrientation(LinearLayout.VERTICAL);
+        titles.setPadding(a.dp(16), 0, 0, 0);
+        text(titles, action, 22, attr(box, com.google.android.material.R.attr.colorOnSurface));
+        text(titles, file.getName() + " · " + android.text.format.Formatter.formatShortFileSize(a, file.length()),
+                14, attr(box, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
+        add(box, head, 0);
+
+        EditText pass = password(box, "Password", encrypt);
+        EditText again = encrypt ? password(box, "Password once more", false) : null;
+
+        if (encrypt) {
+            boolean night = (a.getResources().getConfiguration().uiMode & 48) == 32;
+            int back = night ? 0xFF653E03 : 0xFFFFDDB0, front = night ? 0xFFFFDDB0 : 0xFF2A1800;
+            LinearLayout warning = new LinearLayout(a);
+            warning.setPadding(a.dp(20), a.dp(20), a.dp(20), a.dp(20));
+            warning.setBackground(round(a, back, 24));
+            warning.addView(icon(a, R.drawable.ic_warning, front), a.dp(24), a.dp(24));
+            LinearLayout words = new LinearLayout(a);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.setPadding(a.dp(16), 0, 0, 0);
+            text(words, "A lost password cannot be restored", 16, front).setTypeface(Typeface.DEFAULT_BOLD);
+            text(words, "Without it nobody opens the file. Write it down or keep it in a password manager.", 14, front);
+            warning.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+            add(box, warning, 16);
+        }
+
+        TextView saveTo = text(box, "Save to", 14, attr(box, androidx.appcompat.R.attr.colorPrimary));
+        saveTo.setTypeface(Typeface.DEFAULT_BOLD);
+        saveTo.setPadding(a.dp(20), a.dp(24), 0, a.dp(8));
+        String name = encrypt ? file.getName() + ".age" : file.getName().replaceFirst("(?i)\\.age$", "");
+        if (name.equals(file.getName()) && !encrypt) name = name + ".decrypted";
+        String result = name;
+        File[] folder = {file.getParentFile()};
+        MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(a);
+        group.setSingleSelection(true);
+        group.setSelectionRequired(true);
+        MaterialButton here = segment(group, "Here"), choose = segment(group, "Choose…");
+        group.check(here.getId());
+        add(box, group, 0);
+        TextView where = text(box, "", 14, attr(box, com.google.android.material.R.attr.colorOnSurfaceVariant));
+        where.setPadding(a.dp(20), a.dp(8), a.dp(20), 0);
+        Runnable refresh = () -> {
+            boolean root = folder[0].equals(android.os.Environment.getExternalStorageDirectory());
+            where.setText(result + " in “" + (root ? "Internal storage" : folder[0].getName()) + "”");
+        };
+        refresh.run();
+        here.setOnClickListener(v -> { folder[0] = file.getParentFile(); refresh.run(); });
+        choose.setOnClickListener(v -> pick(a, other, picked -> { folder[0] = picked; refresh.run(); }));
+
+        MaterialButton go = new MaterialButton(a);
+        go.setText(action);
+        go.setTextSize(16);
+        go.setIconResource(R.drawable.ic_lock);
+        go.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        go.setCornerRadius(a.dp(40));
+        go.setEnabled(false);
+        box.addView(go, params(a, a.dp(76), 16));
+        TextWatcher watcher = new TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int x, int y, int z) { }
+            public void onTextChanged(CharSequence c, int x, int y, int z) { }
+            public void afterTextChanged(Editable e) {
+                String word = pass.getText().toString();
+                boolean match = !encrypt || word.equals(again.getText().toString());
+                go.setEnabled(!word.isEmpty() && match);
+                if (encrypt) again.setError(match || again.length() == 0 ? null : "Passwords differ");
+            }
+        };
+        pass.addTextChangedListener(watcher);
+        if (encrypt) again.addTextChangedListener(watcher);
+        BottomSheetDialog sheet = show(box);
+        go.setOnClickListener(v -> {
             String word = pass.getText().toString();
-            if (word.isEmpty()) { pass.setError("Empty"); return; }
-            if (encrypt && !word.equals(again.getText().toString())) { again.setError("Passwords differ"); return; }
-            String name = encrypt ? file.getName() + ".age" : file.getName().replaceFirst("(?i)\\.age$", "");
-            File out = new File(where[0] == 0 ? file.getParentFile() : other, name);
-            sheet[0].dismiss();
+            File out = new File(folder[0], result);
+            sheet.dismiss();
             a.run(() -> { if (encrypt) Age.encrypt(file, out, word); else Age.decrypt(file, out, word); });
         });
-        sheet[0] = show(box);
     }
+
+    private static void pick(MainActivity a, File dir, Consumer<File> done) {
+        File[] subfolders = dir.listFiles(File::isDirectory);
+        java.util.List<File> entries = new java.util.ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
+        File top = android.os.Environment.getExternalStorageDirectory();
+        if (!dir.equals(top) && dir.getParentFile() != null) { entries.add(dir.getParentFile()); names.add(".."); }
+        if (subfolders != null) {
+            java.util.Arrays.sort(subfolders);
+            for (File f : subfolders) { entries.add(f); names.add(f.getName()); }
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(a).setTitle(dir.getPath())
+                .setItems(names.toArray(new String[0]), (d, i) -> pick(a, entries.get(i), done))
+                .setPositiveButton("Save here", (d, w) -> done.accept(dir))
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    private static EditText password(LinearLayout box, String hint, boolean first) {
+        Context c = box.getContext();
+        float big = 24 * c.getResources().getDisplayMetrics().density, small = big / 6;
+        boolean second = hint.endsWith("more"), single = !first && !second;
+        TextInputLayout layout = new TextInputLayout(c, null, com.google.android.material.R.attr.textInputFilledStyle);
+        layout.setHint(hint);
+        layout.setBoxStrokeWidth(0);
+        layout.setBoxStrokeWidthFocused(0);
+        layout.setBoxBackgroundColor(attr(box, com.google.android.material.R.attr.colorSurfaceContainerHighest));
+        float top = second ? small : big, bottom = first ? small : big;
+        layout.setBoxCornerRadii(top, top, bottom, bottom);
+        TextInputEditText input = new TextInputEditText(layout.getContext());
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        layout.addView(input);
+        layout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = Math.round((second ? 3 : 16) * c.getResources().getDisplayMetrics().density);
+        box.addView(layout, p);
+        return input;
+    }
+
+    private static MaterialButton segment(MaterialButtonToggleGroup group, String text) {
+        MaterialButton b = new MaterialButton(group.getContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        b.setId(View.generateViewId());
+        b.setText(text);
+        group.addView(b, new LinearLayout.LayoutParams(0, -2, 1));
+        return b;
+    }
+
+    private static int attr(View v, int id) { return com.google.android.material.color.MaterialColors.getColor(v, id); }
+
+    private static GradientDrawable round(MainActivity a, int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(a.dp(radius));
+        return d;
+    }
+
+    private static ImageView icon(MainActivity a, int resource, int color) {
+        ImageView v = new ImageView(a);
+        v.setImageResource(resource);
+        v.setColorFilter(color);
+        return v;
+    }
+
+    private static TextView text(LinearLayout parent, String value, int size, int color) {
+        TextView t = new TextView(parent.getContext());
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        parent.addView(t);
+        return t;
+    }
+
+    private static LinearLayout.LayoutParams params(MainActivity a, int height, int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, height);
+        p.topMargin = a.dp(top);
+        return p;
+    }
+
+    private static void add(LinearLayout box, View v, int top) { box.addView(v, params((MainActivity) box.getContext(), -2, top)); }
 
     static Typeface face(Context c, String key) {
         File f = new File(c.getFilesDir(), key);
@@ -158,17 +309,6 @@ final class Screens {
         }
         group.addOnButtonCheckedListener((g, id, checked) -> { if (checked) action.accept(g.indexOfChild(g.findViewById(id))); });
         box.addView(group, new LinearLayout.LayoutParams(-1, -2));
-    }
-
-    private static EditText password(LinearLayout box, String hint) {
-        TextInputLayout layout = new TextInputLayout(box.getContext());
-        layout.setHint(hint);
-        TextInputEditText input = new TextInputEditText(layout.getContext());
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        layout.addView(input);
-        layout.setEndIconMode(TextInputLayout.END_ICON_PASSWORD_TOGGLE);
-        box.addView(layout);
-        return input;
     }
 
     private static BottomSheetDialog show(LinearLayout box) {
