@@ -26,11 +26,6 @@ final class Screens {
             p.edit().putInt("theme", i).apply();
             a.getDelegate().setLocalNightMode(a.nightMode(i));
         });
-        label(box, "Widget-inspired themes");
-        toggle(box, "Nothing Monochrome", p.getBoolean("nothingMono", false), on -> {
-            p.edit().putBoolean("nothingMono", on).apply();
-            a.recreate();
-        });
         label(box, "Pure black");
         toggle(box, "Use pure black surfaces", p.getBoolean("black", false), on -> {
             p.edit().putBoolean("black", on).apply();
@@ -186,7 +181,6 @@ final class Screens {
     }
 
     private static int attr(View v, int id) {
-        if (v.getContext() instanceof MainActivity) return ((MainActivity) v.getContext()).color(id);
         return com.google.android.material.color.MaterialColors.getColor(v, id);
     }
 
