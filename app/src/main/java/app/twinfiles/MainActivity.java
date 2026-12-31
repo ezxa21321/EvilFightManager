@@ -1232,7 +1232,9 @@ public class MainActivity extends AppCompatActivity {
                 "Request shell access: " + (prefs().getBoolean("shellStart", false) ? "on" : "off"),
                 "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
                 "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
-                "Special thanks"};
+                "Special thanks",
+                "Device Info",
+                "Processes"};
         new MaterialAlertDialogBuilder(this).setTitle("Settings").setItems(items, (d, i) -> {
             android.content.SharedPreferences.Editor edit = prefs().edit();
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
@@ -1253,6 +1255,8 @@ public class MainActivity extends AppCompatActivity {
                             + "Restart the app after changing this option.");
             if (i == 8) { spaceDialog(); return; }
             if (i == 10) { specialThanks(); return; }
+            if (i == 11) { Info.show(this); return; }
+            if (i == 12) { Tasks.show(this); return; }
             if (i == 9) {
                 boolean on = !prefs().getBoolean("snow", true);
                 prefs().edit().putBoolean("snow", on).apply();
