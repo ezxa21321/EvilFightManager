@@ -60,7 +60,7 @@ final class Editor {
     private ScrollView scroll;
     private HorizontalScrollView tabScroll;
     private LinearLayout tabs, notice, banner, pill, missing, find, replaceRow;
-    private TextView bannerText, count, findError, languageStatus;
+    private TextView bannerText, count, findError, languageButton;
     private ImageView undoButton, redoButton, saveButton;
     private EditText query, replacement;
     private boolean matchCase, wholeWords, regex;
@@ -195,15 +195,6 @@ final class Editor {
         body.addView(pill, floating);
         box.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        languageStatus = new TextView(a);
-        languageStatus.setTextSize(12);
-        languageStatus.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
-        languageStatus.setPadding(dp(16), dp(7), dp(16), dp(7));
-        languageStatus.setBackgroundColor(color(com.google.android.material.R.attr.colorSurfaceContainer));
-        languageStatus.setGravity(Gravity.CENTER_VERTICAL);
-        languageStatus.setSingleLine(true);
-        box.addView(languageStatus, new LinearLayout.LayoutParams(-1, dp(32)));
-
         buildFind();
         box.addView(find);
 
@@ -250,6 +241,14 @@ final class Editor {
         saveButton = button(R.drawable.ic_save, "Save", this::save);
         pill.addView(undoButton);
         pill.addView(redoButton);
+        languageButton = text(languageName(doc.ext), 14, color(com.google.android.material.R.attr.colorOnSecondaryContainer));
+        languageButton.setGravity(Gravity.CENTER);
+        languageButton.setTypeface(Typeface.DEFAULT_BOLD);
+        languageButton.setPadding(dp(16), dp(10), dp(16), dp(10));
+        languageButton.setMinWidth(dp(82));
+        languageButton.setBackground(round(color(com.google.android.material.R.attr.colorSecondaryContainer), 28));
+        languageButton.setOnClickListener(v -> languages());
+        pill.addView(languageButton, new LinearLayout.LayoutParams(-2, dp(44)));
         pill.addView(saveButton);
         pill.addView(button(R.drawable.ic_code, "Format", this::format));
     }
@@ -436,7 +435,7 @@ final class Editor {
         File above = parent == null ? null : parent.getParentFile();
         if (above != null && !above.getName().isEmpty()) folder = above.getName() + " \u203a " + folder;
         bar.setSubtitle((changed ? "Not saved \u00b7 " : "") + folder);
-        if (languageStatus != null) languageStatus.setText("Language: " + languageName(doc.ext));
+        if (languageButton != null) languageButton.setText(languageName(doc.ext));
         enable(undoButton, !doc.undo.isEmpty());
         enable(redoButton, !doc.redo.isEmpty());
         saveButton.setEnabled(changed);
