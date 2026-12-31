@@ -4,44 +4,11 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_nothing_panel"
-    android:padding="12dp">
-
+    android:padding="8dp">
     <ImageView
-        android:id="@+id/nothing_pattern"
+        android:id="@+id/nothing_clock_art"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:contentDescription="@null"
+        android:contentDescription="Dot matrix clock"
         android:scaleType="fitXY" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <TextClock
-            android:id="@+id/nothing_clock_time"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:format12Hour="hh:mm"
-            android:format24Hour="HH:mm"
-            android:fontFamily="monospace"
-            android:includeFontPadding="false"
-            android:textColor="#D71920"
-            android:textSize="42sp"
-            android:textStyle="bold" />
-
-        <TextClock
-            android:id="@+id/nothing_clock_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
-            android:format12Hour="EEE, MMM dd"
-            android:format24Hour="EEE, MMM dd"
-            android:fontFamily="monospace"
-            android:includeFontPadding="false"
-            android:textAllCaps="true"
-            android:textColor="#A0A0A0"
-            android:textSize="10sp" />
-    </LinearLayout>
 </FrameLayout>
