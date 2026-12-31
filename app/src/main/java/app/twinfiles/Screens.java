@@ -185,7 +185,10 @@ final class Screens {
         return b;
     }
 
-    private static int attr(View v, int id) { return com.google.android.material.color.MaterialColors.getColor(v, id); }
+    private static int attr(View v, int id) {
+        if (v.getContext() instanceof MainActivity) return ((MainActivity) v.getContext()).color(id);
+        return com.google.android.material.color.MaterialColors.getColor(v, id);
+    }
 
     private static GradientDrawable round(MainActivity a, int color, int radius) {
         GradientDrawable d = new GradientDrawable();
