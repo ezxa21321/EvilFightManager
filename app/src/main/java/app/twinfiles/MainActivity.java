@@ -429,6 +429,15 @@ public class MainActivity extends AppCompatActivity {
     private void showLoadingOverlay(FrameLayout stage, View dock) {
         // Keep the app dock out of the loading screen; restore it when the overlay is gone.
         dock.setVisibility(View.GONE);
+        final android.view.Window window = getWindow();
+        final int oldStatusBarColor = window.getStatusBarColor();
+        final int oldNavigationBarColor = window.getNavigationBarColor();
+        final int oldSystemUiVisibility = window.getDecorView().getSystemUiVisibility();
+        window.setStatusBarColor(Color.WHITE);
+        window.setNavigationBarColor(Color.WHITE);
+        window.getDecorView().setSystemUiVisibility(
+                oldSystemUiVisibility | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                        | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         FrameLayout overlay = new FrameLayout(this);
         overlay.setBackgroundColor(Color.WHITE);
         overlay.setClickable(true);
@@ -460,6 +469,9 @@ public class MainActivity extends AppCompatActivity {
             overlay.animate().alpha(0f).setDuration(260).withEndAction(() -> {
                 if (overlay.getParent() == stage) stage.removeView(overlay);
                 dock.setVisibility(View.VISIBLE);
+                window.setStatusBarColor(oldStatusBarColor);
+                window.setNavigationBarColor(oldNavigationBarColor);
+                window.getDecorView().setSystemUiVisibility(oldSystemUiVisibility);
             }).start();
         }, 2200);
     }
