@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="storage_widget_description">Nothing-inspired internal storage usage</string>
+    <string name="nothing_clock_widget_description">Dot-matrix clock with a monochrome Nothing-inspired pattern</string>
+</resources>
