@@ -39,13 +39,11 @@ public class StorageWidgetProvider extends AppWidgetProvider {
             long used = Math.max(0, total - free);
             int percent = total > 0 ? (int) Math.round(used * 100.0 / total) : 0;
             views.setImageViewBitmap(R.id.storage_ring, makeRing(percent));
-            views.setTextViewText(R.id.storage_percent, percent + "%");
             views.setTextViewText(R.id.storage_detail,
                     Formatter.format(used) + " / " + Formatter.format(total));
             views.setTextViewText(R.id.storage_caption, "INTERNAL STORAGE");
             views.setTextViewText(R.id.storage_free, Formatter.format(free) + " FREE");
         } catch (Exception e) {
-            views.setTextViewText(R.id.storage_percent, "--%");
             views.setTextViewText(R.id.storage_detail, "Storage unavailable");
             views.setTextViewText(R.id.storage_caption, "INTERNAL STORAGE");
             views.setTextViewText(R.id.storage_free, "");
