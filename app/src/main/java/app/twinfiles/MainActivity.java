@@ -179,7 +179,7 @@ public class MainActivity extends AppCompatActivity {
 
     int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
-    private int color(int attribute) {
+    int color(int attribute) {
         if (prefs().getBoolean("nothingMono", false)) {
             if (attribute == com.google.android.material.R.attr.colorSurface) return 0xFF000000;
             if (attribute == com.google.android.material.R.attr.colorSurfaceContainerLow) return 0xFF101010;
