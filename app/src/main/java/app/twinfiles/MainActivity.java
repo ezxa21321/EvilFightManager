@@ -26,7 +26,7 @@ public class MainActivity extends AppCompatActivity {
     private int active;
     private Snow snow;
     static final String[] ACCENT_NAMES = {"Wallpaper (Monet)", "Ocean", "Lagoon", "Forest", "Honey", "Clay", "Rose", "Plum", "Iris"};
-    static final int[] ACCENTS = {0, 0xFF4A91B5, 0xFF168C80, 0xFF477B45, 0xFFB77A16, 0xFFB66A4A, 0xFFB65D78, 0xFF895A9C, 0xFF686DB2};
+    private static final int[] ACCENTS = {0, 0xFF4A91B5, 0xFF168C80, 0xFF477B45, 0xFFB77A16, 0xFFB66A4A, 0xFFB65D78, 0xFF895A9C, 0xFF686DB2};
     private final Map<File, Arc.Item> virtual = new HashMap<>();
     private final Set<File> rootDirs = new HashSet<>();
     private final List<String> recentPaths = new ArrayList<>();
@@ -113,12 +113,6 @@ public class MainActivity extends AppCompatActivity {
         }
 
         void animate(int direction) {
-            if (prefs().getBoolean("lessMotion", false)) {
-                list.animate().cancel();
-                list.setAlpha(1f);
-                list.setTranslationX(0);
-                return;
-            }
             list.animate().cancel();
             list.setAlpha(0f);
             list.setTranslationX(direction * dp(28));
@@ -314,14 +308,9 @@ public class MainActivity extends AppCompatActivity {
         getDelegate().setLocalNightMode(nightMode(prefs().getInt("theme", 2)));
         super.onCreate(state);
         int accent = prefs().getInt("accent", 0);
-        accent = Math.max(0, Math.min(ACCENTS.length - 1, accent));
-        if (accent > 0) {
-            com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
-                    new com.google.android.material.color.DynamicColorsOptions.Builder()
-                            .setContentBasedSource(ACCENTS[accent]).build());
-        } else if (prefs().getBoolean("dynamicColor", true)) {
-            com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this);
-        }
+        if (accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
+                new com.google.android.material.color.DynamicColorsOptions.Builder()
+                        .setContentBasedSource(ACCENTS[accent]).build());
         if (prefs().getBoolean("black", false) && (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
             getTheme().applyStyle(R.style.Black, true);
@@ -396,9 +385,8 @@ public class MainActivity extends AppCompatActivity {
             btn.setContentDescription(labels[i]);
             final Runnable tap = taps[i];
             btn.setOnClickListener(v -> {
-                if (!prefs().getBoolean("lessMotion", false))
-                    v.animate().scaleX(0.82f).scaleY(0.82f).setDuration(80)
-                            .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120));
+                v.animate().scaleX(0.82f).scaleY(0.82f).setDuration(80)
+                        .withEndAction(() -> v.animate().scaleX(1f).scaleY(1f).setDuration(120));
                 tap.run();
             });
             FrameLayout slot = new FrameLayout(this);
@@ -446,18 +434,11 @@ public class MainActivity extends AppCompatActivity {
         overlay.setClickable(true);
         overlay.setFocusable(true);
 
-        final View decor = getWindow().getDecorView();
-        final int oldSystemUi = decor.getSystemUiVisibility();
-        decor.setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         ImageView image = new ImageView(this);
-        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        overlay.addView(image, new FrameLayout.LayoutParams(-1, -1));
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams imageLp = new FrameLayout.LayoutParams(
+                dp(300), dp(300), Gravity.CENTER);
+        overlay.addView(image, imageLp);
         stage.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
 
         try {
@@ -479,7 +460,6 @@ public class MainActivity extends AppCompatActivity {
             overlay.animate().alpha(0f).setDuration(260).withEndAction(() -> {
                 if (overlay.getParent() == stage) stage.removeView(overlay);
                 dock.setVisibility(View.VISIBLE);
-                decor.setSystemUiVisibility(oldSystemUi);
             }).start();
         }, 2200);
     }
@@ -1084,15 +1064,13 @@ public class MainActivity extends AppCompatActivity {
                 .setItems(new String[]{"Open as text", "Decompile", "String list", "Tree view"}, (d, w) -> {
                     try {
                         if (w == 0) {
-                            if (Axml.isBinary(Axml.read(f))) decompile(f);
+                            if (Axml.isBinary(Axml.read(f))) toast("Binary XML: use Decompile");
                             else edit(f, f);
                         }
                         if (w == 1) decompile(f);
                         if (w == 2) stringList(f);
                         if (w == 3) treeView(f);
-                    } catch (Exception e) {
-                        toast("Could not open XML: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
-                    }
+                    } catch (IOException e) { toast(e.getMessage()); }
                 }).show();
     }
 
@@ -1247,7 +1225,7 @@ public class MainActivity extends AppCompatActivity {
                 "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
                 "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
                 "Special thanks"};
-        new MaterialAlertDialogBuilder(this).setTitle("Settings").setItems(items, (d, i) -> {
+        new MaterialAlertDialogBuilder(this).setTitle("Settings  •  v" + version()).setItems(items, (d, i) -> {
             android.content.SharedPreferences.Editor edit = prefs().edit();
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
