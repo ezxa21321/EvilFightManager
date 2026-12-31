@@ -1240,7 +1240,7 @@ public class MainActivity extends AppCompatActivity {
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
             if (i == 2) edit.putInt("sort", (prefs().getInt("sort", 0) + 1) % 3);
             if (i == 3 || i == 5) { Screens.appearance(this); return; }
-            if (i == 4) edit.putInt("font", prefs().getInt("font", 14) >= 20 ? 12 : prefs().getInt("font", 14) + 1);
+            if (i == 4) { fontSizeDialog(); return; }
             if (i == 6) { suDialog(); return; }
             if (i == 7) accessDialog("rootStart", "Request root access",
                     "Request root permissions at startup. Restart the app after changing this option.");
@@ -1309,6 +1309,40 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) bar.getLayoutParams();
         params.topMargin = dp(value);
         bar.setLayoutParams(params);
+    }
+
+    private void fontSizeDialog() {
+        int current = Math.max(6, Math.min(28, prefs().getInt("font", 14)));
+        SeekBar slider = new SeekBar(this);
+        slider.setMin(6);
+        slider.setMax(28);
+        slider.setProgress(current);
+        slider.setPadding(dp(24), dp(24), dp(24), dp(12));
+        TextView value = new TextView(this);
+        value.setText("Font size: " + current + " sp");
+        value.setTextSize(16);
+        value.setGravity(Gravity.CENTER);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(8), dp(16), dp(8));
+        content.addView(value, new LinearLayout.LayoutParams(-1, -2));
+        content.addView(slider, new LinearLayout.LayoutParams(-1, -2));
+        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Font size")
+                .setView(content)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply", (d, w) -> {
+                    prefs().edit().putInt("font", slider.getProgress()).apply();
+                    recreate();
+                }).show();
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar view, int size, boolean fromUser) {
+                value.setText("Font size: " + size + " sp");
+                dialog.setTitle("Font size: " + size);
+            }
+            @Override public void onStartTrackingTouch(SeekBar view) { }
+            @Override public void onStopTrackingTouch(SeekBar view) { }
+        });
     }
 
     private void spaceDialog() {
