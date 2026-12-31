@@ -26,7 +26,13 @@ final class Screens {
             p.edit().putInt("theme", i).apply();
             a.getDelegate().setLocalNightMode(a.nightMode(i));
         });
-        toggle(box, "Pure black", p.getBoolean("black", false), on -> {
+        label(box, "Widget-inspired themes");
+        toggle(box, "Nothing Monochrome", p.getBoolean("nothingMono", false), on -> {
+            p.edit().putBoolean("nothingMono", on).apply();
+            a.recreate();
+        });
+        label(box, "Pure black");
+        toggle(box, "Use pure black surfaces", p.getBoolean("black", false), on -> {
             p.edit().putBoolean("black", on).apply();
             a.recreate();
         });
