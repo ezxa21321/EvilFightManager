@@ -1247,7 +1247,7 @@ public class MainActivity extends AppCompatActivity {
                             + "Restart the app after changing this option.");
             if (i == 7) { spaceDialog(); return; }
             if (i == 10) { specialThanks(); return; }
-            if (i == 8) {
+            if (i == 9) {
                 boolean on = !prefs().getBoolean("snow", true);
                 prefs().edit().putBoolean("snow", on).apply();
                 snow.setVisibility(on ? View.VISIBLE : View.GONE);
