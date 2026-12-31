@@ -60,7 +60,7 @@ final class Editor {
     private ScrollView scroll;
     private HorizontalScrollView tabScroll;
     private LinearLayout tabs, notice, banner, pill, missing, find, replaceRow;
-    private TextView bannerText, count, findError;
+    private TextView bannerText, count, findError, languageStatus;
     private ImageView undoButton, redoButton, saveButton;
     private EditText query, replacement;
     private boolean matchCase, wholeWords, regex;
@@ -194,6 +194,15 @@ final class Editor {
         floating.bottomMargin = dp(16);
         body.addView(pill, floating);
         box.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        languageStatus = new TextView(a);
+        languageStatus.setTextSize(12);
+        languageStatus.setTextColor(color(com.google.android.material.R.attr.colorOnSurfaceVariant));
+        languageStatus.setPadding(dp(16), dp(7), dp(16), dp(7));
+        languageStatus.setBackgroundColor(color(com.google.android.material.R.attr.colorSurfaceContainer));
+        languageStatus.setGravity(Gravity.CENTER_VERTICAL);
+        languageStatus.setSingleLine(true);
+        box.addView(languageStatus, new LinearLayout.LayoutParams(-1, dp(32)));
 
         buildFind();
         box.addView(find);
@@ -427,6 +436,7 @@ final class Editor {
         File above = parent == null ? null : parent.getParentFile();
         if (above != null && !above.getName().isEmpty()) folder = above.getName() + " \u203a " + folder;
         bar.setSubtitle((changed ? "Not saved \u00b7 " : "") + folder);
+        if (languageStatus != null) languageStatus.setText("Language: " + languageName(doc.ext));
         enable(undoButton, !doc.undo.isEmpty());
         enable(redoButton, !doc.redo.isEmpty());
         saveButton.setEnabled(changed);
@@ -948,12 +958,64 @@ final class Editor {
         sheet.show();
     }
 
+    private static String languageName(String ext) {
+        switch (ext.toLowerCase(Locale.ROOT)) {
+            case "java": return "Java";
+            case "kt": case "kts": return "Kotlin";
+            case "c": case "h": return "C";
+            case "cpp": case "cc": case "cxx": case "hpp": return "C++";
+            case "cs": return "C#";
+            case "py": return "Python";
+            case "js": case "jsx": return "JavaScript";
+            case "ts": case "tsx": return "TypeScript";
+            case "json": return "JSON";
+            case "xml": case "axml": return "XML";
+            case "html": case "htm": return "HTML";
+            case "css": return "CSS";
+            case "scss": return "SCSS";
+            case "sh": case "bash": return "Shell";
+            case "smali": return "Smali";
+            case "go": return "Go";
+            case "rs": return "Rust";
+            case "php": return "PHP";
+            case "rb": return "Ruby";
+            case "swift": return "Swift";
+            case "dart": return "Dart";
+            case "lua": return "Lua";
+            case "sql": return "SQL";
+            case "gradle": return "Gradle";
+            case "yml": case "yaml": return "YAML";
+            case "toml": return "TOML";
+            case "ini": case "cfg": case "conf": return "Config";
+            case "properties": return "Properties";
+            case "md": return "Markdown";
+            case "txt": case "log": return "Plain Text";
+            case "make": case "mk": return "Makefile";
+            case "r": return "R";
+            case "pl": return "Perl";
+            case "ex": case "exs": return "Elixir";
+            case "hs": return "Haskell";
+            case "scala": return "Scala";
+            case "groovy": return "Groovy";
+            case "vue": return "Vue";
+            case "svelte": return "Svelte";
+            default: return ext.isEmpty() ? "Plain Text" : ext.toUpperCase(Locale.ROOT);
+        }
+    }
+
     private void languages() {
-        String[] kinds = {"java", "kt", "c", "cpp", "py", "js", "json", "xml", "sh", "smali", "txt"};
-        String[] titles = {"Java", "Kotlin", "C", "C++", "Python", "JavaScript", "JSON", "XML", "Shell",
-                "Smali", "Text"};
+        String[] kinds = {"java", "kt", "c", "cpp", "cs", "py", "js", "ts", "json", "xml",
+                "html", "css", "scss", "sh", "smali", "go", "rs", "php", "rb", "swift",
+                "dart", "lua", "sql", "gradle", "yaml", "toml", "ini", "properties", "md",
+                "txt", "mk", "r", "pl", "ex", "hs", "scala", "groovy", "vue", "svelte"};
+        String[] titles = {"Java", "Kotlin", "C", "C++", "C#", "Python", "JavaScript", "TypeScript",
+                "JSON", "XML", "HTML", "CSS", "SCSS", "Shell / Bash", "Smali", "Go", "Rust",
+                "PHP", "Ruby", "Swift", "Dart", "Lua", "SQL", "Gradle", "YAML", "TOML", "INI",
+                "Properties", "Markdown", "Plain Text", "Makefile", "R", "Perl", "Elixir",
+                "Haskell", "Scala", "Groovy", "Vue", "Svelte"};
         new MaterialAlertDialogBuilder(a).setTitle("Language").setItems(titles, (d, i) -> {
             doc.ext = kinds[i];
+            status();
             analyse();
         }).show();
     }
