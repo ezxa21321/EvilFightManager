@@ -20,7 +20,7 @@ final class Info {
         LinearLayout page = page(a);
         title(page, "Device Info", 24);
         LinearLayout head = card(a, attr(page, com.google.android.material.R.attr.colorSecondaryContainer));
-        title(head, Build.MANUFACTURER + " " + Build.MODEL, 24);
+        title(head, "📱  " + Build.MANUFACTURER + " " + Build.MODEL, 24);
         title(head, "Android " + Build.VERSION.RELEASE, 14);
         add(a, page, head);
 
@@ -31,7 +31,7 @@ final class Info {
         for (int i = 0; i < 6; i++) {
             if (i % 2 == 0) { row = new LinearLayout(a); add(a, page, row); }
             LinearLayout card = card(a, attr(page, com.google.android.material.R.attr.colorSurfaceContainerHigh));
-            title(card, names[i], 14);
+            icon(a, card, ICONS[i], title(card, names[i], 14));
             value[i] = title(card, "", 24);
             sub[i] = title(card, "", 13);
             wave[i] = new Wave(a, attr(page, androidx.appcompat.R.attr.colorPrimary));
@@ -54,13 +54,22 @@ final class Info {
                 {"Storage", size(a, disk.getAvailableBytes()) + " free of " + size(a, disk.getTotalBytes())}};
         for (String[] item : list) {
             LinearLayout card = card(a, attr(page, com.google.android.material.R.attr.colorSurfaceContainerHigh));
-            title(card, item[0], 16);
-            title(card, item[1], 14);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            TextView badge = title(card, ICONS[item[0].equals("Graphics") ? 6 : java.util.Arrays.asList(names).indexOf(item[0])], 20);
+            badge.setGravity(Gravity.CENTER);
+            badge.setBackground(scallop(attr(page, com.google.android.material.R.attr.colorSecondaryContainer)));
+            badge.setLayoutParams(new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
+            LinearLayout words = page(a);
+            words.setPadding(a.dp(16), 0, 0, 0);
+            title(words, item[0], 16);
+            title(words, item[1], 14);
+            card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
             add(a, page, card);
         }
 
         Handler handler = new Handler(Looper.getMainLooper());
-        long[] last = {TrafficStats.getTotalRxBytes()};
+        long[] last = {TrafficStats.getTotalRxBytes()}, cpu = {0, 0};
+        float[] load = {-1};
         Runnable tick = new Runnable() {
             public void run() {
                 long now = 0, max = 0;
@@ -69,9 +78,22 @@ final class Info {
                     now += read(dir + "scaling_cur_freq");
                     max += read(dir + "cpuinfo_max_freq");
                 }
-                value[0].setText(String.format(Locale.US, "%.2f GHz", now / 1e6 / cores));
-                sub[0].setText("Average clock");
-                wave[0].set(max == 0 ? 0 : (float) now / max);
+                String clock = String.format(Locale.US, "%.2f GHz", now / 1e6 / cores);
+                value[0].setText(load[0] < 0 ? clock : Math.round(load[0] * 100) + "%");
+                sub[0].setText(load[0] < 0 ? "Average clock" : clock);
+                wave[0].set(load[0] >= 0 ? load[0] : max == 0 ? 0 : (float) now / max);
+                // /proc/stat is closed to apps, so real load needs root or Shizuku
+                new Thread(() -> {
+                    try {
+                        String[] f = Tasks.run("head -n 1 /proc/stat").trim().split("\\s+");
+                        long total = 0;
+                        for (int i = 1; i < 9; i++) total += Long.parseLong(f[i]);
+                        long idle = Long.parseLong(f[4]) + Long.parseLong(f[5]);
+                        if (cpu[0] != 0 && total > cpu[0]) load[0] = 1f - (float) (idle - cpu[1]) / (total - cpu[0]);
+                        cpu[0] = total;
+                        cpu[1] = idle;
+                    } catch (Exception ignored) { }
+                }).start();
                 am.getMemoryInfo(memory);
                 long used = memory.totalMem - memory.availMem;
                 value[1].setText(size(a, used));
@@ -88,9 +110,15 @@ final class Info {
                             / Math.max(1, battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
                     value[3].setText(level + "%");
                     sub[3].setText(battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 ? "Charging" : "In use");
+                    BatteryManager meter = (BatteryManager) a.getSystemService(Context.BATTERY_SERVICE);
+                    double watts = meter.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) / 1e6
+                            * battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) / 1e3;
+                    if (Math.abs(watts) < 200) sub[3].append(String.format(Locale.US, ", %.2f W", watts));
                     wave[3].set(level / 100f);
                     value[4].setText(battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f + " °C");
-                    sub[4].setText("Battery");
+                    PowerManager power = (PowerManager) a.getSystemService(Context.POWER_SERVICE);
+                    boolean slow = Build.VERSION.SDK_INT >= 29 && power.getCurrentThermalStatus() > 0;
+                    sub[4].setText(slow ? "Battery · Slowed down" : "Battery · Not slowed down");
                 }
                 long rx = TrafficStats.getTotalRxBytes();
                 value[5].setText("↓ " + size(a, Math.max(0, rx - last[0])) + "/s");
@@ -98,6 +126,8 @@ final class Info {
                 ConnectivityManager net = (ConnectivityManager) a.getSystemService(Context.CONNECTIVITY_SERVICE);
                 NetworkCapabilities caps = net.getNetworkCapabilities(net.getActiveNetwork());
                 sub[5].setText(caps == null ? "Offline" : caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ? "Wi-Fi" : "Connected");
+                if (caps != null && Build.VERSION.SDK_INT >= 29 && caps.getSignalStrength() > Integer.MIN_VALUE)
+                    sub[5].append(" · " + caps.getSignalStrength() + " dBm");
                 wave[5].set(caps == null ? 0 : 1);
                 handler.postDelayed(this, 1000);
             }
@@ -107,6 +137,24 @@ final class Info {
         Dialog d = full(a, scroll);
         d.setOnDismissListener(x -> handler.removeCallbacks(tick));
         tick.run();
+    }
+
+    private static final String[] ICONS = {"▦", "▣", "⛁", "▮", "🌡", "📶", "◇"};
+
+    private static void icon(MainActivity a, LinearLayout card, String symbol, TextView title) {
+        title.setText(symbol + "  " + title.getText());
+    }
+
+    private static Drawable scallop(int color) {
+        Path path = new Path();
+        for (int i = 0; i <= 120; i++) {
+            double angle = i * Math.PI / 60, r = 46 + 4 * Math.cos(angle * 8);
+            float x = (float) (50 + r * Math.cos(angle)), y = (float) (50 + r * Math.sin(angle));
+            if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+        }
+        ShapeDrawable d = new ShapeDrawable(new android.graphics.drawable.shapes.PathShape(path, 100, 100));
+        d.getPaint().setColor(color);
+        return d;
     }
 
     static Dialog full(MainActivity a, View content) {
