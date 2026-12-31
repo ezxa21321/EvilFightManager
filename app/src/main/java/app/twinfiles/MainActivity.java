@@ -1239,13 +1239,19 @@ public class MainActivity extends AppCompatActivity {
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
             if (i == 2) edit.putInt("sort", (prefs().getInt("sort", 0) + 1) % 3);
             if (i == 3) { Screens.appearance(this); return; }
-            if (i == 4) { suDialog(); return; }
-            if (i == 5) accessDialog("rootStart", "Request root access",
+            if (i == 4) {
+                int nextAccent = (prefs().getInt("accent", 0) + 1) % ACCENTS.length;
+                prefs().edit().putInt("accent", nextAccent).apply();
+                recreate();
+                return;
+            }
+            if (i == 5) { suDialog(); return; }
+            if (i == 6) accessDialog("rootStart", "Request root access",
                     "Request root permissions at startup. Restart the app after changing this option.");
-            if (i == 6) accessDialog("shellStart", "Request shell access",
+            if (i == 7) accessDialog("shellStart", "Request shell access",
                     "If root access is not obtained at startup, the app will try to use Shizuku to get shell access. "
                             + "Restart the app after changing this option.");
-            if (i == 7) { spaceDialog(); return; }
+            if (i == 8) { spaceDialog(); return; }
             if (i == 10) { specialThanks(); return; }
             if (i == 9) {
                 boolean on = !prefs().getBoolean("snow", true);
