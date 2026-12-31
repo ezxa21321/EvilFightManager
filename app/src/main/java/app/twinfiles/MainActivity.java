@@ -1347,12 +1347,12 @@ public class MainActivity extends AppCompatActivity {
             paint.setColor(pink);
             for (int i = min; i <= max; i++) {
                 float x = left + (right - left) * (i - min) / (float)(max - min);
-                canvas.drawCircle(x, cy, dp(3.2f), paint);
+                canvas.drawCircle(x, cy, dp(3), paint);
             }
 
             float x = thumbX();
             paint.setColor(pink);
-            canvas.drawRoundRect(x - dp(3.5f), dp(48), x + dp(3.5f), dp(108), dp(4), dp(4), paint);
+            canvas.drawRoundRect(x - dp(4), dp(48), x + dp(3.5f), dp(108), dp(4), dp(4), paint);
             canvas.drawRoundRect(x - dp(54), cy - dp(14), x - dp(12), cy + dp(14), dp(14), dp(14), paint);
             paint.setColor(track);
             canvas.drawCircle(x - dp(42), cy, dp(3.5f), paint);
