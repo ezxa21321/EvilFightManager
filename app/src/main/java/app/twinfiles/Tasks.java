@@ -28,7 +28,7 @@ final class Tasks {
         LinearLayout top = new LinearLayout(a);
         LinearLayout titles = Info.page(a);
         titles.setPadding(0, 0, 0, a.dp(8));
-        Info.title(titles, "Processes", 26);
+        Info.title(titles, "Processes", 28);
         TextView status = Info.title(titles, "Loading…", 13);
         top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         EditText search = new EditText(a);
@@ -37,9 +37,18 @@ final class Tasks {
         search.setVisibility(View.GONE);
         int[] sort = {1};
         boolean[] paused = {false}, open = {true};
-        TextView find = button(a, top, "⌕"), pause = button(a, top, "⏸");
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        int ink = Info.attr(page, com.google.android.material.R.attr.colorOnSurface);
+        ImageView find = Icons.view(a, Icons.SEARCH, ink, 26, 48), pause = Icons.view(a, Icons.PAUSE, ink, 26, 48),
+                gear = Icons.view(a, Icons.GEAR, ink, 26, 48);
+        top.addView(find);
+        top.addView(pause);
+        top.addView(gear);
+        int[] delay = {2000};
+        gear.setOnClickListener(v -> new MaterialAlertDialogBuilder(a).setTitle("Refresh every")
+                .setItems(new String[]{"1 s", "2 s", "5 s"}, (d, i) -> delay[0] = new int[]{1000, 2000, 5000}[i]).show());
         find.setOnClickListener(v -> search.setVisibility(search.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
-        pause.setOnClickListener(v -> { paused[0] = !paused[0]; pause.setText(paused[0] ? "▶" : "⏸"); });
+        pause.setOnClickListener(v -> { paused[0] = !paused[0]; pause.setImageDrawable(Icons.of(paused[0] ? Icons.PLAY : Icons.PAUSE, ink, a.dp(26))); });
         page.addView(top);
         LinearLayout chips = new LinearLayout(a);
         TextView[] chip = new TextView[4];
@@ -50,6 +59,10 @@ final class Tasks {
         List<Object> rows = new ArrayList<>();
         Set<String> expanded = new HashSet<>();
         PackageManager pm = a.getPackageManager();
+        int[] tab = {0};
+        Runnable[] refresh = {null};
+        Map<String, Double> used = new java.util.concurrent.ConcurrentHashMap<>();
+        List<Float> cpuLog = new ArrayList<>(), memoryLog = new ArrayList<>();
         BaseAdapter adapter = new BaseAdapter() {
             public int getCount() { return rows.size(); }
             public Object getItem(int i) { return rows.get(i); }
@@ -79,8 +92,7 @@ final class Tasks {
                 row.addView(icon, a.dp(48), a.dp(48));
                 LinearLayout words = Info.page(a);
                 words.setPadding(a.dp(14), 0, 0, 0);
-                String arrow = g.count < 2 ? "" : expanded.contains(g.id) ? "  ▴" : "  ▾";
-                Info.title(words, g.count > 1 ? g.label + "  " + g.count + arrow : g.label, 17);
+                                Info.title(words, g.count > 1 ? g.label + "  " + g.count : g.label, 17);
                 LinearLayout values = new LinearLayout(a);
                 String[] text = {String.format(Locale.US, "%.1f%%", g.cpu), size(a, g.memory),
                         g.disk < 0 ? "—" : size(a, (long) g.disk) + "/s"};
@@ -97,6 +109,10 @@ final class Tasks {
                 words.addView(values, -1, -2);
                 if (expanded.contains(g.id)) for (String child : g.children) Info.title(words, child, 12);
                 row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+                ImageView arrow = Icons.view(a, expanded.contains(g.id) ? Icons.UP : Icons.DOWN,
+                        Info.attr(outer, com.google.android.material.R.attr.colorOnSurface), 22, 28);
+                arrow.setVisibility(g.count > 1 ? View.VISIBLE : View.INVISIBLE);
+                row.addView(arrow);
                 outer.addView(row, -1, -2);
                 return outer;
             }
@@ -106,10 +122,12 @@ final class Tasks {
             double cpu = 0, disk = 0;
             long memory = 0;
             for (Group g : all) { cpu += g.cpu; memory += g.memory; disk += Math.max(0, g.disk); }
-            String[] totals = {"A‑Z\nName", String.format(Locale.US, "%.0f%%\nCPU", cpu),
+            String[] totals = {"Name", String.format(Locale.US, "%.0f%%\nCPU", cpu),
                     size(a, memory) + "\nMemory", size(a, (long) disk) + "/s\nDisk"};
             for (int k = 0; k < 4; k++) {
                 chip[k].setText(totals[k] + (sort[0] == k ? " ↓" : ""));
+                chip[k].setCompoundDrawablesWithIntrinsicBounds(null, k == 0 ? Icons.of(Icons.SORT,
+                        Info.attr(page, com.google.android.material.R.attr.colorOnSurface), a.dp(20)) : null, null, null);
                 chip[k].setBackground(pill(a, Info.attr(page, sort[0] == k
                         ? com.google.android.material.R.attr.colorSecondaryContainer
                         : com.google.android.material.R.attr.colorSurfaceContainerHigh), sort[0] == k ? 28 : 14));
@@ -134,7 +152,9 @@ final class Tasks {
         for (int k = 0; k < 4; k++) {
             int index = k;
             chip[k] = Info.title(chips, "", 14);
-            chip[k].setPadding(a.dp(12), a.dp(12), a.dp(4), a.dp(12));
+            chip[k].setPadding(a.dp(12), a.dp(10), a.dp(4), a.dp(10));
+            chip[k].setMinHeight(a.dp(72));
+            chip[k].setGravity(Gravity.CENTER_VERTICAL);
             chip[k].setOnClickListener(v -> { sort[0] = index; filter.run(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
             p.rightMargin = a.dp(3);
@@ -168,7 +188,68 @@ final class Tasks {
             return true;
         });
 
-        Dialog dialog = Info.full(a, page);
+        TextView other = new TextView(a);
+        other.setTextSize(15);
+        other.setTextColor(ink);
+        ScrollView extra = new ScrollView(a);
+        extra.addView(other);
+        extra.setVisibility(View.GONE);
+        page.addView(extra, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout nav = new LinearLayout(a);
+        nav.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(8));
+        nav.setBackground(pill(a, Info.attr(page, com.google.android.material.R.attr.colorSurfaceContainerHighest), 40));
+        nav.setElevation(a.dp(6));
+        String[] icons = {Icons.WIDGETS, Icons.CHART, Icons.HISTORY, Icons.ROCKET};
+        String[] labels = {"Processes", "Charts", "History", "Startup"};
+        TextView[] item = new TextView[4];
+        Runnable select = () -> {
+            for (int k = 0; k < 4; k++) {
+                boolean on = tab[0] == k;
+                int color = Info.attr(page, on ? com.google.android.material.R.attr.colorOnPrimaryContainer : com.google.android.material.R.attr.colorOnSurface);
+                item[k].setText(on ? labels[k] : "");
+                item[k].setTextColor(color);
+                item[k].setCompoundDrawablesWithIntrinsicBounds(Icons.of(icons[k], color, a.dp(24)), null, null, null);
+                item[k].setBackground(on ? pill(a, Info.attr(page, com.google.android.material.R.attr.colorPrimaryContainer), 32) : null);
+            }
+            list.setVisibility(tab[0] == 0 ? View.VISIBLE : View.GONE);
+            chips.setVisibility(tab[0] == 0 ? View.VISIBLE : View.GONE);
+            extra.setVisibility(tab[0] == 0 ? View.GONE : View.VISIBLE);
+            if (tab[0] == 1) other.setText("CPU\n" + graph(cpuLog) + "\n\nMemory\n" + graph(memoryLog));
+            if (tab[0] == 2) {
+                StringBuilder text = new StringBuilder("CPU time while this screen is open\n\n");
+                all.stream().filter(g -> used.getOrDefault(g.id, 0.0) > 0)
+                        .sorted(Comparator.comparingDouble(g -> -used.get(g.id)))
+                        .forEach(g -> text.append(String.format(Locale.US, "%s · %.1f s\n", g.label, used.get(g.id))));
+                other.setText(text);
+            }
+            if (tab[0] == 3) {
+                StringBuilder text = new StringBuilder("Apps allowed to start at boot\n\n");
+                for (PackageInfo p : pm.getInstalledPackages(PackageManager.GET_PERMISSIONS))
+                    if (p.requestedPermissions != null && (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0
+                            && Arrays.asList(p.requestedPermissions).contains("android.permission.RECEIVE_BOOT_COMPLETED"))
+                        text.append(p.applicationInfo.loadLabel(pm)).append('\n');
+                other.setText(text);
+            }
+        };
+        refresh[0] = select;
+        for (int k = 0; k < 4; k++) {
+            int index = k;
+            item[k] = Info.title(nav, "", 15);
+            item[k].setGravity(Gravity.CENTER);
+            item[k].setCompoundDrawablePadding(a.dp(8));
+            item[k].setPadding(a.dp(18), a.dp(14), a.dp(18), a.dp(14));
+            item[k].setOnClickListener(v -> { tab[0] = index; select.run(); });
+        }
+        select.run();
+        list.setPadding(0, 0, 0, a.dp(84));
+        list.setClipToPadding(false);
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(page, -1, -1);
+        FrameLayout.LayoutParams bottom = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        bottom.bottomMargin = a.dp(16);
+        frame.addView(nav, bottom);
+        Dialog dialog = Info.full(a, frame);
         dialog.setOnDismissListener(d -> open[0] = false);
         new Thread(() -> {
             Map<String, Double> times = new HashMap<>();
@@ -212,7 +293,10 @@ final class Tasks {
                         g.memory += memory;
                         g.children.add(f[4] + " · " + f[0] + " · " + size(a, memory));
                         Double old = times.put(f[0], seconds);
-                        if (old != null) g.cpu += Math.max(0, seconds - old) * 100000 / (now - last) / cores;
+                        if (old != null) {
+                            g.cpu += Math.max(0, seconds - old) * 100000 / (now - last) / cores;
+                            used.merge(id, Math.max(0, seconds - old), Double::sum);
+                        }
                         Long total = io.get(f[0]), before = total == null ? null : bytes.put(f[0], total);
                         if (before != null) g.disk += Math.max(0, total - before) * 1000.0 / (now - last);
                     }
@@ -224,12 +308,19 @@ final class Tasks {
                         all.clear();
                         all.addAll(groups.values());
                         filter.run();
+                        float cpu = 0, memory = 0;
+                        for (Group g : all) { cpu += g.cpu; memory += g.memory; }
+                        android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+                        ((android.app.ActivityManager) a.getSystemService("activity")).getMemoryInfo(info);
+                        cpuLog.add(cpu);
+                        memoryLog.add(memory * 100 / info.totalMem);
+                        if (tab[0] != 0) refresh[0].run();
                     });
                 } catch (IOException | NumberFormatException e) {
                     a.runOnUiThread(() -> status.setText("Needs root or Shizuku access"));
                     return;
                 }
-                SystemClock.sleep(2000);
+                SystemClock.sleep(delay[0]);
             }
         }).start();
     }
@@ -238,6 +329,16 @@ final class Tasks {
         TextView t = Info.title(bar, symbol, 24);
         t.setPadding(a.dp(14), a.dp(10), a.dp(10), a.dp(10));
         return t;
+    }
+
+    /** The last 20 samples as text bars. */
+    private static String graph(List<Float> values) {
+        StringBuilder out = new StringBuilder();
+        for (float v : values.subList(Math.max(0, values.size() - 20), values.size())) {
+            for (int i = 0; i < Math.min(20, Math.round(v / 5)); i++) out.append('▇');
+            out.append(String.format(Locale.US, " %.0f%%\n", v));
+        }
+        return out.toString();
     }
 
     private static GradientDrawable pill(MainActivity a, int color, int radius) {

@@ -18,21 +18,55 @@ import java.util.Locale;
 final class Info {
     static void show(MainActivity a) {
         LinearLayout page = page(a);
-        title(page, "Device Info", 24);
-        LinearLayout head = card(a, attr(page, com.google.android.material.R.attr.colorSecondaryContainer));
-        title(head, "📱  " + Build.MANUFACTURER + " " + Build.MODEL, 24);
-        title(head, "Android " + Build.VERSION.RELEASE, 14);
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = title(bar, "Device Info", 26);
+        name.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        int ink = attr(page, com.google.android.material.R.attr.colorOnSurface), accent = attr(page, androidx.appcompat.R.attr.colorPrimary);
+        ImageView find = Icons.view(a, Icons.SEARCH, ink, 26, 48), export = Icons.view(a, Icons.EXPORT, ink, 26, 48),
+                gear = Icons.view(a, Icons.GEAR, ink, 26, 48);
+        bar.addView(find);
+        bar.addView(export);
+        bar.addView(gear);
+        page.addView(bar);
+        EditText search = new EditText(a);
+        search.setHint("Search");
+        search.setSingleLine();
+        search.setVisibility(View.GONE);
+        page.addView(search, -1, -2);
+        find.setOnClickListener(v -> search.setVisibility(search.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
+        export.setOnClickListener(v -> {
+            StringBuilder report = new StringBuilder();
+            collect(page, report);
+            a.startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, report.toString()), "Export"));
+        });
+        gear.setOnClickListener(v -> a.startActivity(new Intent(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS)));
+        LinearLayout head = card(a, attr(page, com.google.android.material.R.attr.colorPrimaryContainer));
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView phone = Icons.view(a, Icons.PHONE, attr(page, com.google.android.material.R.attr.colorPrimaryContainer), 44, 88);
+        phone.setBackground(scallop(accent));
+        head.addView(phone, a.dp(88), a.dp(88));
+        LinearLayout device = page(a);
+        device.setPadding(a.dp(20), 0, 0, 0);
+        title(device, Build.MANUFACTURER + " " + Build.MODEL, 24);
+        title(device, "Android " + Build.VERSION.RELEASE, 14);
+        head.addView(device, new LinearLayout.LayoutParams(0, -2, 1));
         add(a, page, head);
 
-        String[] names = {"Processor", "Memory", "Storage", "Battery", "Temperature", "Network"};
+        String[] names = {"Processor", "Memory", "Storage", "Battery", "Temperatures", "Network"};
         TextView[] value = new TextView[6], sub = new TextView[6];
         Wave[] wave = new Wave[6];
         LinearLayout row = null;
         for (int i = 0; i < 6; i++) {
             if (i % 2 == 0) { row = new LinearLayout(a); add(a, page, row); }
             LinearLayout card = card(a, attr(page, com.google.android.material.R.attr.colorSurfaceContainerHigh));
-            icon(a, card, ICONS[i], title(card, names[i], 14));
-            value[i] = title(card, "", 24);
+            TextView label = title(card, names[i], 14);
+            label.setCompoundDrawablesWithIntrinsicBounds(Icons.of(ICONS[i], accent, a.dp(24)), null, null, null);
+            label.setCompoundDrawablePadding(a.dp(12));
+            label.setGravity(Gravity.CENTER_VERTICAL);
+            value[i] = title(card, "", 30);
             sub[i] = title(card, "", 13);
             wave[i] = new Wave(a, attr(page, androidx.appcompat.R.attr.colorPrimary));
             card.addView(wave[i], -1, a.dp(20));
@@ -49,16 +83,16 @@ final class Info {
         int cores = Runtime.getRuntime().availableProcessors();
         String chip = Build.VERSION.SDK_INT >= 31 ? Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL : Build.HARDWARE;
         String[][] list = {{"Processor", chip + " · " + cores + " cores"},
-                {"Graphics", "OpenGL ES " + am.getDeviceConfigurationInfo().getGlEsVersion()},
+                {"Graphics", "OpenGL ES " + am.getDeviceConfigurationInfo().getGlEsVersion() + vulkan(a)},
                 {"Memory", size(a, memory.totalMem) + " of RAM"},
                 {"Storage", size(a, disk.getAvailableBytes()) + " free of " + size(a, disk.getTotalBytes())}};
         for (String[] item : list) {
             LinearLayout card = card(a, attr(page, com.google.android.material.R.attr.colorSurfaceContainerHigh));
             card.setOrientation(LinearLayout.HORIZONTAL);
-            TextView badge = title(card, ICONS[item[0].equals("Graphics") ? 6 : java.util.Arrays.asList(names).indexOf(item[0])], 20);
-            badge.setGravity(Gravity.CENTER);
-            badge.setBackground(scallop(attr(page, com.google.android.material.R.attr.colorSecondaryContainer)));
-            badge.setLayoutParams(new LinearLayout.LayoutParams(a.dp(48), a.dp(48)));
+            int kind = item[0].equals("Graphics") ? 6 : java.util.Arrays.asList(names).indexOf(item[0]);
+            ImageView badge = Icons.view(a, ICONS[kind], ink, 24, 48);
+            badge.setBackground(scallop(attr(page, kind == 6 ? com.google.android.material.R.attr.colorTertiaryContainer : com.google.android.material.R.attr.colorSecondaryContainer)));
+            card.addView(badge, a.dp(48), a.dp(48));
             LinearLayout words = page(a);
             words.setPadding(a.dp(16), 0, 0, 0);
             title(words, item[0], 16);
@@ -67,6 +101,18 @@ final class Info {
             add(a, page, card);
         }
 
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int x, int y, int z) { }
+            public void onTextChanged(CharSequence c, int x, int y, int z) { }
+            public void afterTextChanged(android.text.Editable e) {
+                String query = e.toString().toLowerCase(Locale.ROOT);
+                for (int i = 3; i < page.getChildCount(); i++) {
+                    StringBuilder words = new StringBuilder();
+                    collect(page.getChildAt(i), words);
+                    page.getChildAt(i).setVisibility(words.toString().toLowerCase(Locale.ROOT).contains(query) ? View.VISIBLE : View.GONE);
+                }
+            }
+        });
         Handler handler = new Handler(Looper.getMainLooper());
         long[] last = {TrafficStats.getTotalRxBytes()}, cpu = {0, 0};
         float[] load = {-1};
@@ -139,10 +185,20 @@ final class Info {
         tick.run();
     }
 
-    private static final String[] ICONS = {"▦", "▣", "⛁", "▮", "🌡", "📶", "◇"};
+    private static final String[] ICONS = {Icons.CPU, Icons.MEMORY, Icons.STORAGE, Icons.BATTERY,
+            Icons.TEMPERATURE, Icons.WIFI, Icons.CUBE};
 
-    private static void icon(MainActivity a, LinearLayout card, String symbol, TextView title) {
-        title.setText(symbol + "  " + title.getText());
+    private static String vulkan(Context c) {
+        for (android.content.pm.FeatureInfo f : c.getPackageManager().getSystemAvailableFeatures())
+            if ("android.hardware.vulkan.version".equals(f.name))
+                return " · Vulkan " + (f.version >> 22) + "." + ((f.version >> 12) & 0x3ff);
+        return "";
+    }
+
+    private static void collect(View v, StringBuilder out) {
+        if (v instanceof TextView) out.append(((TextView) v).getText()).append('\n');
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) collect(((ViewGroup) v).getChildAt(i), out);
     }
 
     private static Drawable scallop(int color) {
