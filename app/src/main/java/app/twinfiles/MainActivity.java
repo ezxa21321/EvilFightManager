@@ -1234,7 +1234,7 @@ public class MainActivity extends AppCompatActivity {
                 "Space before toolbar: " + prefs().getInt("barSpace", 6) + " dp",
                 "Snow: " + (prefs().getBoolean("snow", true) ? "on" : "off"),
                 "Special thanks"};
-        new MaterialAlertDialogBuilder(this).setTitle("Settings  •  v" + version()).setItems(items, (d, i) -> {
+        new MaterialAlertDialogBuilder(this).setTitle("Settings").setItems(items, (d, i) -> {
             android.content.SharedPreferences.Editor edit = prefs().edit();
             if (i == 0) { showHidden = !showHidden; edit.putBoolean("hidden", showHidden); }
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
