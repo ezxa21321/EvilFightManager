@@ -375,7 +375,7 @@ final class Search {
             a.reveal(hit.dir ? f : f.getParentFile());
         });
         card.setOnLongClickListener(v -> {
-            ((ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE))
+            ((android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE))
                     .setPrimaryClip(ClipData.newPlainText("path", f.getPath()));
             a.toast("Path copied");
             return true;
