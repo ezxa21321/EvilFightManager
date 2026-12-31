@@ -113,11 +113,6 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 - Video and SVG viewing.
 - Font preview and custom font settings for the editor and terminal.
 
-### Home screen widgets
-- Nothing-inspired Storage widget with a dotted usage ring and live internal-storage figures.
-- Nothing Clock widget with a red dot-matrix clock and decorative monochrome pattern.
-- Tap either widget to open Less Manager.
-
 ### Personalization
 - Material Design 3 interface.
 - Light and dark themes.
