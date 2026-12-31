@@ -948,7 +948,10 @@ public class MainActivity extends AppCompatActivity {
         else toast("Path not found or no access");
     }
 
-    void reload() { for (Pane p : panes) p.load(); }
+    void reload() {
+        for (Pane p : panes) p.load();
+        StorageWidgetProvider.updateAll(this);
+    }
 
     private void actions(File src, File otherDir) {
         List<String> items = new ArrayList<>(Arrays.asList("Copy →", "Move →", "Rename", "Delete", "Compress →", "Details & permissions"));
