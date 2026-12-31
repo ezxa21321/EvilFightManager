@@ -23,6 +23,14 @@ The screenshots below show different parts of the app. Each image is labelled wi
 
 The main workspace. Browse two locations side by side, switch the active pane, and perform common file operations such as copy, move, rename and delete.
 
+### File search
+
+<p align="center">
+  <img src="docs/search.png" alt="Less Manager full-screen file search with search filters and results" width="280">
+</p>
+
+Search files and folders from a dedicated full-screen interface. Filter results by file type and sort them by name, date or size.
+
 ### Text editor
 
 <p align="center">
@@ -82,6 +90,8 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 
 ### Built-in editor
 - Tabs, line numbers and syntax highlighting.
+- Automatic programming-language detection with a language indicator in the bottom toolbar.
+- Expanded language selection.
 - Undo and redo.
 - Find and replace, including regular expressions.
 - Multiple text encodings.
@@ -91,7 +101,8 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 ### Android and developer tools
 - APK installation and package information.
 - APK signing and app extraction.
-- Tools for working with XML, DEX and ARSC files.
+- XML tools with Decompile and String List actions.
+- Tools for working with DEX and ARSC files.
 - Shell script execution with arguments and environment variables.
 - Optional Root and Shizuku access for supported operations.
 - CHMOD permission changes in Root mode.
@@ -106,19 +117,28 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 - Material Design 3 interface.
 - Light and dark themes.
 - Dynamic Monet colors where available.
-- Adjustable interface font size.
+- Expanded accent color palette.
 - Accent and appearance settings.
 - Animated startup screen.
 
-## What's new in 1.3
+## What's new in 1.4
 
-- Added an animated startup screen.
-- Hid the bottom navigation dock while the startup animation is displayed.
-- Added file encryption and decryption using password-protected `.age` files.
-- Added password-protected archive handling.
-- Added custom font support for the editor and terminal.
-- Added font preview.
-- Added appearance customization and a fully black theme.
+- Added a full-screen file search with file-type filters and sorting by name, date and size.
+- Added automatic programming-language detection and a language indicator to the editor's bottom toolbar.
+- Expanded the editor's language selection.
+- Simplified XML actions to **Decompile** and **String List**.
+- Expanded the accent color palette with additional color choices.
+- Improved Settings navigation and fixed the Colors setting action.
+- Removed the font-size setting and its custom slider.
+- Improved application stability and fixed several interface and navigation issues.
+
+## Previous improvements
+
+- Animated startup screen.
+- Password-protected `.age` file encryption and decryption.
+- Password-protected archive handling.
+- Custom font support and font preview for the editor and terminal.
+- Appearance customization and a fully black theme.
 
 ## Requirements
 
@@ -149,4 +169,4 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 ## Project
 
 - Repository: [ezxa21321/mt-manager](https://github.com/ezxa21321/mt-manager)
-- Current version: **1.3**
+- Current version: **1.4**
