@@ -42,9 +42,7 @@ final class Axml {
             ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
             for (int pos = 8; pos + 8 <= data.length; ) {
                 int type = b.getShort(pos) & 0xFFFF, size = b.getInt(pos + 4);
-                if (size < 8 || size > data.length - pos) throw new IOException("Damaged XML: invalid chunk size");
-                if ((type == 0x0102 || type == 0x0103 || type == 0x0104 || type == 0x0100)
-                        && size < 24) throw new IOException("Damaged XML: incomplete element chunk");
+                if (size < 8) throw new IOException("Damaged XML");
                 if (type == 0x0001) pool(b, data, pos);
                 if (type == 0x0180) {
                     ids = new int[(size - 8) / 4];
@@ -58,12 +56,7 @@ final class Axml {
                 if (type == 0x0102) {
                     out.append("    ".repeat(depth++)).append('<').append(str(b.getInt(pos + 20))).append(pending);
                     pending.setLength(0);
-                    int attributeOffset = b.getShort(pos + 24) & 0xFFFF;
-                    int step = b.getShort(pos + 26) & 0xFFFF;
-                    int count = b.getShort(pos + 28) & 0xFFFF;
-                    int start = pos + 16 + attributeOffset;
-                    if (step < 20 || start < pos || (long) start + (long) step * count > pos + size)
-                        throw new IOException("Damaged XML: invalid attributes");
+                    int start = pos + 16 + b.getShort(pos + 24), step = b.getShort(pos + 26), count = b.getShort(pos + 28);
                     for (int i = 0; i < count; i++) {
                         int at = start + i * step, name = b.getInt(at + 4);
                         String key = str(name);
@@ -75,10 +68,8 @@ final class Axml {
                     }
                     out.append(">\n");
                 }
-                if (type == 0x0103) {
-                    if (depth <= 0) throw new IOException("Damaged XML: unexpected closing tag");
-                    out.append("    ".repeat(--depth)).append("</").append(str(b.getInt(pos + 20))).append(">\\n");
-                }
+                if (type == 0x0103)
+                    out.append("    ".repeat(--depth)).append("</").append(str(b.getInt(pos + 20))).append(">\n");
                 if (type == 0x0104) out.append(escape(str(b.getInt(pos + 16)))).append('\n');
                 pos += size;
             }
