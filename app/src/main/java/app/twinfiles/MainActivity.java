@@ -1073,16 +1073,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void xmlTools(File f) {
         new MaterialAlertDialogBuilder(this).setTitle(f.getName())
-                .setItems(new String[]{"Open as text", "Decompile", "String list", "Tree view"}, (d, w) -> {
+                .setItems(new String[]{"Decompile", "String list"}, (d, w) -> {
                     try {
-                        if (w == 0) {
-                            if (Axml.isBinary(Axml.read(f))) toast("Binary XML: use Decompile");
-                            else edit(f, f);
-                        }
-                        if (w == 1) decompile(f);
-                        if (w == 2) stringList(f);
-                        if (w == 3) treeView(f);
-                    } catch (IOException e) { toast(e.getMessage()); }
+                        if (w == 0) decompile(f);
+                        else if (w == 1) stringList(f);
+                    } catch (Exception e) {
+                        toast("Could not read XML: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+                    }
                 }).show();
     }
 
