@@ -1356,7 +1356,7 @@ public class MainActivity extends AppCompatActivity {
             canvas.drawRoundRect(x - dp(54), cy - dp(14), x - dp(12), cy + dp(14), dp(14), dp(14), paint);
             paint.setColor(track);
             canvas.drawCircle(x - dp(42), cy, dp(4), paint);
-            canvas.drawCircle(x - dp(25), cy, dp(3.5f), paint);
+            canvas.drawCircle(x - dp(25), cy, dp(4), paint);
         }
 
         private void update(float touchX) {
