@@ -1226,7 +1226,6 @@ public class MainActivity extends AppCompatActivity {
                 "Show dates: " + (prefs().getBoolean("dates", true) ? "on" : "off"),
                 "Sort by: " + sorts[prefs().getInt("sort", 0)],
                 "Appearance",
-                "Font size: " + prefs().getInt("font", 14) + " sp",
                 "Colors: " + ACCENT_NAMES[prefs().getInt("accent", 0)],
                 "Custom su command: " + (Access.custom.isEmpty() ? "auto" : Access.custom),
                 "Request root access: " + (prefs().getBoolean("rootStart", false) ? "on" : "off"),
@@ -1240,15 +1239,14 @@ public class MainActivity extends AppCompatActivity {
             if (i == 1) edit.putBoolean("dates", !prefs().getBoolean("dates", true));
             if (i == 2) edit.putInt("sort", (prefs().getInt("sort", 0) + 1) % 3);
             if (i == 3 || i == 5) { Screens.appearance(this); return; }
-            if (i == 4) { fontSizeDialog(); return; }
-            if (i == 6) { suDialog(); return; }
-            if (i == 7) accessDialog("rootStart", "Request root access",
+            if (i == 5) { suDialog(); return; }
+            if (i == 6) accessDialog("rootStart", "Request root access",
                     "Request root permissions at startup. Restart the app after changing this option.");
-            if (i == 8) accessDialog("shellStart", "Request shell access",
+            if (i == 7) accessDialog("shellStart", "Request shell access",
                     "If root access is not obtained at startup, the app will try to use Shizuku to get shell access. "
                             + "Restart the app after changing this option.");
-            if (i == 9) { spaceDialog(); return; }
-            if (i == 11) { specialThanks(); return; }
+            if (i == 8) { spaceDialog(); return; }
+            if (i == 9) { specialThanks(); return; }
             if (i == 10) {
                 boolean on = !prefs().getBoolean("snow", true);
                 prefs().edit().putBoolean("snow", on).apply();
@@ -1256,9 +1254,8 @@ public class MainActivity extends AppCompatActivity {
                 settings();
                 return;
             }
-            if (i >= 7) return;
+            if (i >= 6) return;
             edit.apply();
-            if (i == 4) { recreate(); return; }
             reload();
             settings();
         }).setPositiveButton("Close", null).show();
@@ -1309,98 +1306,6 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) bar.getLayoutParams();
         params.topMargin = dp(value);
         bar.setLayoutParams(params);
-    }
-
-    private final class FontSizeSlider extends View {
-        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private int size;
-        private final int min = 6, max = 28;
-        private final int pink = Color.rgb(244, 151, 185);
-        private final int track = Color.rgb(91, 54, 68);
-
-        FontSizeSlider(int initial) {
-            super(MainActivity.this);
-            size = Math.max(min, Math.min(max, initial));
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-            setContentDescription("Font size " + size);
-        }
-
-        int getSizeValue() { return size; }
-
-        private float startX() { return dp(30); }
-        private float endX() { return Math.max(startX() + 1, getWidth() - dp(16)); }
-        private float thumbX() { return startX() + (endX() - startX()) * (size - min) / (float)(max - min); }
-
-        @Override protected void onDraw(android.graphics.Canvas canvas) {
-            super.onDraw(canvas);
-            float w = getWidth(), h = getHeight();
-            paint.setStyle(android.graphics.Paint.Style.FILL);
-            paint.setColor(Color.rgb(244, 225, 233));
-            paint.setTextSize(dp(22));
-            canvas.drawText("Size: " + size, dp(4), dp(28), paint);
-
-            float left = startX(), right = endX();
-            float cy = dp(78), radius = dp(10);
-            paint.setColor(track);
-            canvas.drawRoundRect(left, cy - radius, right, cy + radius, radius, radius, paint);
-
-            paint.setColor(pink);
-            for (int i = min; i <= max; i++) {
-                float x = left + (right - left) * (i - min) / (float)(max - min);
-                canvas.drawCircle(x, cy, dp(3), paint);
-            }
-
-            float x = thumbX();
-            paint.setColor(pink);
-            canvas.drawRoundRect(x - dp(4), dp(48), x + dp(4), dp(108), dp(4), dp(4), paint);
-            canvas.drawRoundRect(x - dp(54), cy - dp(14), x - dp(12), cy + dp(14), dp(14), dp(14), paint);
-            paint.setColor(track);
-            canvas.drawCircle(x - dp(42), cy, dp(4), paint);
-            canvas.drawCircle(x - dp(25), cy, dp(4), paint);
-        }
-
-        private void update(float touchX) {
-            float ratio = Math.max(0f, Math.min(1f, (touchX - startX()) / (endX() - startX())));
-            size = min + Math.round(ratio * (max - min));
-            setContentDescription("Font size " + size);
-            invalidate();
-        }
-
-        @Override public boolean onTouchEvent(android.view.MotionEvent event) {
-            if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE) {
-                update(event.getX());
-                getParent().requestDisallowInterceptTouchEvent(true);
-                return true;
-            }
-            if (event.getAction() == MotionEvent.ACTION_UP) {
-                update(event.getX());
-                performClick();
-                return true;
-            }
-            return event.getAction() == MotionEvent.ACTION_CANCEL;
-        }
-
-        @Override public boolean performClick() {
-            super.performClick();
-            return true;
-        }
-    }
-
-    private void fontSizeDialog() {
-        int current = Math.max(6, Math.min(28, prefs().getInt("font", 14)));
-        FontSizeSlider slider = new FontSizeSlider(current);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(8), dp(16), dp(8));
-        content.addView(slider, new LinearLayout.LayoutParams(-1, dp(124)));
-        new MaterialAlertDialogBuilder(this)
-                .setTitle("Font size")
-                .setView(content)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Apply", (d, w) -> {
-                    prefs().edit().putInt("font", slider.getSizeValue()).apply();
-                    recreate();
-                }).show();
     }
 
     private void spaceDialog() {
