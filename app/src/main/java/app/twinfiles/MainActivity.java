@@ -179,22 +179,7 @@ public class MainActivity extends AppCompatActivity {
 
     int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
-    int color(int attribute) {
-        if (prefs().getBoolean("nothingMono", false)) {
-            if (attribute == com.google.android.material.R.attr.colorSurface) return 0xFF000000;
-            if (attribute == com.google.android.material.R.attr.colorSurfaceContainerLow) return 0xFF101010;
-            if (attribute == com.google.android.material.R.attr.colorSurfaceContainerHigh) return 0xFF1A1A1A;
-            if (attribute == com.google.android.material.R.attr.colorSurfaceContainerHighest) return 0xFF242424;
-            if (attribute == com.google.android.material.R.attr.colorOnSurface) return 0xFFF2F2F2;
-            if (attribute == com.google.android.material.R.attr.colorOnSurfaceVariant) return 0xFF999999;
-            if (attribute == com.google.android.material.R.attr.colorPrimary) return 0xFFD71920;
-            if (attribute == com.google.android.material.R.attr.colorOnPrimary) return 0xFFFFFFFF;
-            if (attribute == com.google.android.material.R.attr.colorPrimaryContainer) return 0xFF351315;
-            if (attribute == com.google.android.material.R.attr.colorOnPrimaryContainer) return 0xFFFFDADB;
-            if (attribute == com.google.android.material.R.attr.colorSecondaryContainer) return 0xFF292929;
-            if (attribute == com.google.android.material.R.attr.colorOnSecondaryContainer) return 0xFFF2F2F2;
-            if (attribute == com.google.android.material.R.attr.colorOutline) return 0xFF555555;
-        }
+    private int color(int attribute) {
         return com.google.android.material.color.MaterialColors.getColor(this, attribute, 0xFF888888);
     }
 
@@ -322,20 +307,14 @@ public class MainActivity extends AppCompatActivity {
     @Override protected void onCreate(Bundle state) {
         getDelegate().setLocalNightMode(nightMode(prefs().getInt("theme", 2)));
         super.onCreate(state);
-        boolean nothingMono = prefs().getBoolean("nothingMono", false);
         int accent = prefs().getInt("accent", 0);
-        if (!nothingMono && accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
+        if (accent > 0) com.google.android.material.color.DynamicColors.applyToActivityIfAvailable(this,
                 new com.google.android.material.color.DynamicColorsOptions.Builder()
                         .setContentBasedSource(ACCENTS[accent]).build());
         if (prefs().getBoolean("black", false) && (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES)
             getTheme().applyStyle(R.style.Black, true);
         showHidden = prefs().getBoolean("hidden", false);
-        if (nothingMono) {
-            getWindow().setStatusBarColor(0xFF000000);
-            getWindow().setNavigationBarColor(0xFF000000);
-            getWindow().getDecorView().setSystemUiVisibility(0);
-        }
         Access.custom = prefs().getString("su", "");
 
         LinearLayout screen = new LinearLayout(this);
@@ -969,10 +948,7 @@ public class MainActivity extends AppCompatActivity {
         else toast("Path not found or no access");
     }
 
-    void reload() {
-        for (Pane p : panes) p.load();
-        StorageWidgetProvider.updateAll(this);
-    }
+    void reload() { for (Pane p : panes) p.load(); }
 
     private void actions(File src, File otherDir) {
         List<String> items = new ArrayList<>(Arrays.asList("Copy →", "Move →", "Rename", "Delete", "Compress →", "Details & permissions"));
