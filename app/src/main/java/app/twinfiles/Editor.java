@@ -241,7 +241,7 @@ final class Editor {
         saveButton = button(R.drawable.ic_save, "Save", this::save);
         pill.addView(undoButton);
         pill.addView(redoButton);
-        languageButton = text(languageName(doc.ext), 14, color(com.google.android.material.R.attr.colorOnSecondaryContainer));
+        languageButton = text(languageName(docs.get(0).ext), 14, color(com.google.android.material.R.attr.colorOnSecondaryContainer));
         languageButton.setGravity(Gravity.CENTER);
         languageButton.setTypeface(Typeface.DEFAULT_BOLD);
         languageButton.setPadding(dp(16), dp(10), dp(16), dp(10));
