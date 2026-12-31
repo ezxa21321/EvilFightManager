@@ -1311,38 +1311,96 @@ public class MainActivity extends AppCompatActivity {
         bar.setLayoutParams(params);
     }
 
+    private final class FontSizeSlider extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private int size;
+        private final int min = 6, max = 28;
+        private final int pink = Color.rgb(244, 151, 185);
+        private final int track = Color.rgb(91, 54, 68);
+
+        FontSizeSlider(int initial) {
+            super(MainActivity.this);
+            size = Math.max(min, Math.min(max, initial));
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            setContentDescription("Font size " + size);
+        }
+
+        int getSizeValue() { return size; }
+
+        private float startX() { return dp(30); }
+        private float endX() { return Math.max(startX() + 1, getWidth() - dp(16)); }
+        private float thumbX() { return startX() + (endX() - startX()) * (size - min) / (float)(max - min); }
+
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(Color.rgb(244, 225, 233));
+            paint.setTextSize(dp(22));
+            canvas.drawText("Size: " + size, dp(4), dp(28), paint);
+
+            float left = startX(), right = endX();
+            float cy = dp(78), radius = dp(10);
+            paint.setColor(track);
+            canvas.drawRoundRect(left, cy - radius, right, cy + radius, radius, radius, paint);
+
+            paint.setColor(pink);
+            for (int i = min; i <= max; i++) {
+                float x = left + (right - left) * (i - min) / (float)(max - min);
+                canvas.drawCircle(x, cy, dp(3.2f), paint);
+            }
+
+            float x = thumbX();
+            paint.setColor(pink);
+            canvas.drawRoundRect(x - dp(3.5f), dp(48), x + dp(3.5f), dp(108), dp(4), dp(4), paint);
+            canvas.drawRoundRect(x - dp(54), cy - dp(14), x - dp(12), cy + dp(14), dp(14), dp(14), paint);
+            paint.setColor(track);
+            canvas.drawCircle(x - dp(42), cy, dp(3.5f), paint);
+            canvas.drawCircle(x - dp(25), cy, dp(3.5f), paint);
+        }
+
+        private void update(float touchX) {
+            float ratio = Math.max(0f, Math.min(1f, (touchX - startX()) / (endX() - startX())));
+            size = min + Math.round(ratio * (max - min));
+            setContentDescription("Font size " + size);
+            invalidate();
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent event) {
+            if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE) {
+                update(event.getX());
+                getParent().requestDisallowInterceptTouchEvent(true);
+                return true;
+            }
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                update(event.getX());
+                performClick();
+                return true;
+            }
+            return event.getAction() == MotionEvent.ACTION_CANCEL;
+        }
+
+        @Override public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+    }
+
     private void fontSizeDialog() {
         int current = Math.max(6, Math.min(28, prefs().getInt("font", 14)));
-        SeekBar slider = new SeekBar(this);
-        slider.setMin(6);
-        slider.setMax(28);
-        slider.setProgress(current);
-        slider.setPadding(dp(24), dp(24), dp(24), dp(12));
-        TextView value = new TextView(this);
-        value.setText("Font size: " + current + " sp");
-        value.setTextSize(16);
-        value.setGravity(Gravity.CENTER);
+        FontSizeSlider slider = new FontSizeSlider(current);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(8), dp(16), dp(8));
-        content.addView(value, new LinearLayout.LayoutParams(-1, -2));
-        content.addView(slider, new LinearLayout.LayoutParams(-1, -2));
-        androidx.appcompat.app.AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+        content.addView(slider, new LinearLayout.LayoutParams(-1, dp(124)));
+        new MaterialAlertDialogBuilder(this)
                 .setTitle("Font size")
                 .setView(content)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (d, w) -> {
-                    prefs().edit().putInt("font", slider.getProgress()).apply();
+                    prefs().edit().putInt("font", slider.getSizeValue()).apply();
                     recreate();
                 }).show();
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar view, int size, boolean fromUser) {
-                value.setText("Font size: " + size + " sp");
-                dialog.setTitle("Font size: " + size);
-            }
-            @Override public void onStartTrackingTouch(SeekBar view) { }
-            @Override public void onStopTrackingTouch(SeekBar view) { }
-        });
     }
 
     private void spaceDialog() {
