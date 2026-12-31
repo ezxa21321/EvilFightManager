@@ -19,12 +19,13 @@
             android:contentDescription="Storage usage"
             android:scaleType="fitCenter" />
 
-        <View
+        <TextView
             android:layout_width="1dp"
             android:layout_height="88dp"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="16dp"
-            android:background="#383838" />
+            android:background="#383838"
+            android:text="" />
 
         <LinearLayout
             android:layout_width="0dp"
