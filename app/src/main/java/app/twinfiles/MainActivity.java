@@ -1366,8 +1366,31 @@ public class MainActivity extends AppCompatActivity {
         role.setText("Idea, testing and feedback");
         role.setAlpha(0.7f);
         box.addView(role);
+        LinearLayout links = new LinearLayout(this);
+        links.setPadding(0, dp(16), 0, 0);
+        links.addView(linkButton("ic_github", R.drawable.ic_code, "GitHub", "https://github.com/ezxa21321"));
+        links.addView(linkButton("ic_telegram", R.drawable.ic_send, "Telegram", "https://t.me/theftfelt"));
+        box.addView(links, new LinearLayout.LayoutParams(-2, -2));
         new MaterialAlertDialogBuilder(this).setTitle("Special thanks").setView(box)
                 .setPositiveButton("Close", null).show();
+    }
+
+    /** Round icon button that opens a link. A drawable with the given name replaces the plain icon. */
+    private View linkButton(String drawable, int fallback, String label, String url) {
+        com.google.android.material.button.MaterialButton button = new com.google.android.material.button.MaterialButton(
+                this, null, com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
+        int own = getResources().getIdentifier(drawable, "drawable", getPackageName());
+        button.setIconResource(own != 0 ? own : fallback);
+        button.setContentDescription(label);
+        button.setOnClickListener(v -> {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+            } catch (android.content.ActivityNotFoundException e) { toast("No app can open this link"); }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        lp.setMargins(dp(8), 0, dp(8), 0);
+        button.setLayoutParams(lp);
+        return button;
     }
 
     private void suDialog() {
