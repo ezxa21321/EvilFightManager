@@ -323,18 +323,21 @@ final class Search {
 
         ImageView icon = new ImageView(context());
         String n = name.toLowerCase(Locale.ROOT);
-        int image = R.drawable.ic_file, tile = 0xFF78909C;
+        int image = R.drawable.ic_file, tile = color(com.google.android.material.R.attr.colorSurfaceContainerHighest);
         if (hit.dir) { image = R.drawable.ic_folder; tile = color(com.google.android.material.R.attr.colorPrimaryContainer); }
-        else if (n.matches(".*\\.(" + PATTERNS[2] + ")")) { image = R.drawable.ic_image; tile = 0xFF26A69A; }
-        else if (n.matches(".*\\.(" + PATTERNS[3] + ")")) { image = R.drawable.ic_video; tile = 0xFFEF5350; }
-        else if (n.matches(".*\\.(" + PATTERNS[4] + ")")) { image = R.drawable.ic_audio; tile = 0xFFAB47BC; }
-        else if (n.matches(".*\\.(" + PATTERNS[6] + ")")) { image = R.drawable.ic_apk; tile = 0xFF43A047; }
-        else if (n.matches(".*\\.(" + PATTERNS[7] + ")")) { image = R.drawable.ic_archive; tile = 0xFF8D6E63; }
-        else if (n.endsWith(".xml")) { image = R.drawable.ic_xml; tile = 0xFF7E57C2; }
-        else if (n.matches(".*\\.(java|kt|py|js|json|css|sh|smali)")) { image = R.drawable.ic_code; tile = 0xFF1E88E5; }
+        else if (n.matches(".*\\.(sh|bash|zsh)")) image = R.drawable.ic_terminal;
+        else if (n.matches(".*\\.(prop|properties|txt|md|log|cfg|conf|ini|pdf|docx?|rtf)")) image = R.drawable.ic_doc;
+        else if (n.matches(".*\\.(" + PATTERNS[2] + ")")) image = R.drawable.ic_image;
+        else if (n.matches(".*\\.(" + PATTERNS[3] + ")")) image = R.drawable.ic_video;
+        else if (n.matches(".*\\.(" + PATTERNS[4] + ")")) image = R.drawable.ic_audio;
+        else if (n.matches(".*\\.(" + PATTERNS[6] + ")")) image = R.drawable.ic_apk;
+        else if (n.matches(".*\\.(" + PATTERNS[7] + ")")) image = R.drawable.ic_archive;
+        else if (n.endsWith(".xml")) image = R.drawable.ic_xml;
+        else if (n.matches(".*\\.(java|kt|py|js|json|css|smali)")) image = R.drawable.ic_code;
         icon.setImageResource(image);
-        icon.setBackground(round(tile, 14));
-        icon.setColorFilter(hit.dir ? color(com.google.android.material.R.attr.colorOnPrimaryContainer) : 0xFFFFFFFF);
+        icon.setBackground(round(tile, image == R.drawable.ic_file ? 22 : 14));
+        icon.setColorFilter(color(hit.dir ? com.google.android.material.R.attr.colorOnPrimaryContainer
+                : com.google.android.material.R.attr.colorOnSurface));
         icon.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10));
         if (!hit.dir) Thumbs.load(icon, f);
         card.addView(icon, a.dp(44), a.dp(44));

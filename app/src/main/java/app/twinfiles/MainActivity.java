@@ -206,24 +206,27 @@ public class MainActivity extends AppCompatActivity {
 
         ImageView icon = new ImageView(this);
         String n = f == null ? "" : f.getName().toLowerCase(Locale.ROOT);
-        int image = R.drawable.ic_file, tile = color(com.google.android.material.R.attr.colorSecondaryContainer);
+        int image = R.drawable.ic_file, tile = color(com.google.android.material.R.attr.colorSurfaceContainerHigh);
         if (f == null || isDir(f)) {
             image = R.drawable.ic_folder;
             tile = color(com.google.android.material.R.attr.colorPrimaryContainer);
-        } else if (n.matches(".*\\.(png|jpe?g|webp|gif|bmp|heic|svg)")) { image = R.drawable.ic_image; tile = 0xFF26A69A; }
-        else if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) { image = R.drawable.ic_audio; tile = 0xFFEC407A; }
-        else if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) { image = R.drawable.ic_video; tile = 0xFFEF5350; }
-        else if (n.matches(".*\\.(mcpack|mcaddon|mcworld|mctemplate|zip|jar|rar|cbr|cbz|7z|tar|tgz|tbz2|txz|gz|bz2|xz|aar|war|epub|apks|xapk)")) { image = R.drawable.ic_archive; tile = 0xFF8D6E63; }
-        else if (n.endsWith(".apk")) { image = R.drawable.ic_apk; tile = 0xFF43A047; }
-        else if (n.endsWith(".dex")) { image = R.drawable.ic_dex; tile = 0xFF2E7D32; }
-        else if (n.endsWith(".arsc")) { image = R.drawable.ic_archive; tile = 0xFFFB8C00; }
-        else if (n.endsWith(".xml")) { image = R.drawable.ic_xml; tile = 0xFF7E57C2; }
-        else if (n.matches(".*\\.(java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|py|js|jsx|ts|tsx|json|css|sh|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|ini|cfg|conf|properties|pro|cmake|mk|glsl|vert|frag)")) { image = R.drawable.ic_code; tile = 0xFF1E88E5; }
+        } else if (n.matches(".*\\.(sh|bash|zsh)")) image = R.drawable.ic_terminal;
+        else if (n.matches(".*\\.(prop|properties|txt|md|log|cfg|conf|ini|pdf|docx?|rtf)")) image = R.drawable.ic_doc;
+        else if (n.matches(".*\\.(png|jpe?g|webp|gif|bmp|heic|svg)")) image = R.drawable.ic_image;
+        else if (n.matches(".*\\.(mp3|wav|ogg|m4a|flac|aac|opus)")) image = R.drawable.ic_audio;
+        else if (n.matches(".*\\.(mp4|mkv|webm|3gp|mov)")) image = R.drawable.ic_video;
+        else if (n.matches(".*\\.(mcpack|mcaddon|mcworld|mctemplate|zip|jar|rar|cbr|cbz|7z|tar|tgz|tbz2|txz|gz|bz2|xz|aar|war|epub|apks|xapk|arsc)")) image = R.drawable.ic_archive;
+        else if (n.endsWith(".apk")) image = R.drawable.ic_apk;
+        else if (n.endsWith(".dex")) image = R.drawable.ic_dex;
+        else if (n.endsWith(".xml")) image = R.drawable.ic_xml;
+        else if (n.matches(".*\\.(java|kt|kts|c|h|hpp|hh|hxx|cpp|cc|cxx|cs|py|js|jsx|ts|tsx|json|css|smali|go|rs|php|rb|swift|dart|lua|sql|gradle|yml|yaml|toml|pro|cmake|mk|glsl|vert|frag)")) image = R.drawable.ic_code;
 
-        icon.setBackground(pill(tile, 12, Color.TRANSPARENT));
+        // plain files sit in a circle, everything recognised in a rounded square
+        icon.setBackground(pill(tile, image == R.drawable.ic_file ? 19 : 12, Color.TRANSPARENT));
         icon.setImageResource(image);
         icon.setColorFilter(f == null || isDir(f)
-                ? color(com.google.android.material.R.attr.colorOnPrimaryContainer) : 0xFFFFFFFF);
+                ? color(com.google.android.material.R.attr.colorOnPrimaryContainer)
+                : color(com.google.android.material.R.attr.colorOnSurface));
         icon.setPadding(dp(8), dp(8), dp(8), dp(8));
         if (!rootMode && f != null && !isDir(f)) Thumbs.load(icon, f);
         card.addView(icon, new LinearLayout.LayoutParams(dp(38), dp(38)));
