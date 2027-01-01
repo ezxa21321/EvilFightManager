@@ -1,7 +1,7 @@
-# Less Manager
+# EvilFight Manager
 
 <p align="center">
-  <img src="docs/banner.png" alt="Less Manager banner" width="100%">
+  <img src="docs/banner.png" alt="EvilFight Manager banner" width="100%">
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 </p>
 
 
-Less Manager is designed to make everyday file operations quicker. Browse two folders side by side, move files between them, work with archives as if they were folders, and use built-in tools without constantly switching between apps.
+EvilFight Manager is designed to make everyday file operations quicker. Browse two folders side by side, move files between them, work with archives as if they were folders, and use built-in tools without constantly switching between apps.
 
 ## Screenshots
 
@@ -18,7 +18,7 @@ The screenshots below show different parts of the app. Each image is labelled wi
 ### File manager
 
 <p align="center">
-  <img src="docs/main.jpg" alt="Less Manager main screen showing the dual-pane file manager" width="280">
+  <img src="docs/main.jpg" alt="EvilFight Manager main screen showing the dual-pane file manager" width="280">
 </p>
 
 The main workspace. Browse two locations side by side, switch the active pane, and perform common file operations such as copy, move, rename and delete.
@@ -26,7 +26,7 @@ The main workspace. Browse two locations side by side, switch the active pane, a
 ### File search
 
 <p align="center">
-  <img src="docs/search.png" alt="Less Manager full-screen file search with search filters and results" width="280">
+  <img src="docs/search.png" alt="EvilFight Manager full-screen file search with search filters and results" width="280">
 </p>
 
 Search files and folders from a dedicated full-screen interface. Filter results by file type and sort them by name, date or size.
