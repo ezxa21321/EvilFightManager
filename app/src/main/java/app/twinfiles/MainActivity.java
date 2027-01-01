@@ -30,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
     private final Map<File, Arc.Item> virtual = new HashMap<>();
     private final Set<File> rootDirs = new HashSet<>();
     private final List<String> recentPaths = new ArrayList<>();
+    private static final java.util.concurrent.ExecutorService io = java.util.concurrent.Executors.newFixedThreadPool(2);
 
     private class Pane {
         File root = new File("/");
@@ -133,45 +134,79 @@ public class MainActivity extends AppCompatActivity {
             if (names.length == 0) toast("No access to this folder without root");
         }
 
+        private int loadToken;
+
         void load() {
-            files.clear();
-            File archive = rootMode ? null : Arc.find(dir);
-            if (archive != null) {
+            final File target = dir;
+            final boolean privileged = rootMode;
+            final boolean hidden = showHidden;
+            final int sort = prefs().getInt("sort", 0);
+            final int token = ++loadToken;
+            io.execute(() -> {
+                List<File> result = new ArrayList<>();
+                Map<File, Arc.Item> archiveItems = new HashMap<>();
+                Set<File> foundRootDirs = new HashSet<>();
+                String error = null;
                 try {
-                    String at = Arc.inner(archive, dir), prefix = at.isEmpty() ? "" : at + "/";
-                    for (Map.Entry<String, Arc.Item> e : Arc.list(archive).entrySet()) {
-                        String name = e.getKey();
-                        if (!name.startsWith(prefix) || name.indexOf('/', prefix.length()) >= 0) continue;
-                        File f = new File(archive, name);
-                        virtual.put(f, e.getValue());
-                        files.add(f);
+                    File archive = privileged ? null : Arc.find(target);
+                    if (archive != null) {
+                        String at = Arc.inner(archive, target), prefix = at.isEmpty() ? "" : at + "/";
+                        for (Map.Entry<String, Arc.Item> e : Arc.list(archive).entrySet()) {
+                            String name = e.getKey();
+                            if (!name.startsWith(prefix) || name.indexOf('/', prefix.length()) >= 0) continue;
+                            File item = new File(archive, name);
+                            archiveItems.put(item, e.getValue());
+                            result.add(item);
+                        }
+                    } else if (privileged) {
+                        String out = su("cd " + q(target) + " && for f in * .[!.]* ..?*; do [ -e \\"$f\\" ] || continue; "
+                                + "if [ -d \\"$f\\" ]; then echo \\"d$f\\"; else echo \\"f$f\\"; fi; done");
+                        for (String line : out.split("\\n")) {
+                            if (line.length() < 2) continue;
+                            File item = new File(target, line.substring(1));
+                            if (line.charAt(0) == 'd') foundRootDirs.add(item);
+                            result.add(item);
+                        }
+                    } else {
+                        File[] found = target.listFiles();
+                        if (found != null) Collections.addAll(result, found);
+                        else if (target.getPath().equals("/")) {
+                            for (String name : new String[]{"apex", "data", "dev", "etc", "mnt", "odm", "proc", "product", "sdcard", "storage", "system", "system_ext", "vendor"}) {
+                                File item = new File(target, name);
+                                if (item.exists()) result.add(item);
+                            }
+                        } else if (target.getPath().equals("/storage")) {
+                            for (String name : new String[]{"emulated", "self"}) { File item = new File(target, name); if (item.exists()) result.add(item); }
+                        } else if (target.getPath().equals("/storage/emulated")) {
+                            File item = new File(target, "0"); if (item.exists()) result.add(item);
+                        }
                     }
-                } catch (IOException e) { toast(e.getMessage()); }
-            } else if (rootMode) {
-                try {
-                    String out = su("cd " + q(dir) + " && for f in * .[!.]* ..?*; do [ -e \"$f\" ] || continue; "
-                            + "if [ -d \"$f\" ]; then echo \"d$f\"; else echo \"f$f\"; fi; done");
-                    for (String line : out.split("\n")) {
-                        if (line.length() < 2) continue;
-                        File f = new File(dir, line.substring(1));
-                        if (line.charAt(0) == 'd') rootDirs.add(f); else rootDirs.remove(f);
-                        files.add(f);
-                    }
-                } catch (IOException e) { toast(e.getMessage()); }
-            } else {
-                File[] found = dir.listFiles();
-                if (found != null) Collections.addAll(files, found);
-                else addKnown();
-            }
-            if (!showHidden) files.removeIf(f -> f.getName().startsWith("."));
-            int sort = prefs().getInt("sort", 0);
-            Comparator<File> order = Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER);
-            if (sort == 1) order = Comparator.comparingLong((File f) -> time(f)).reversed().thenComparing(order);
-            if (sort == 2) order = Comparator.comparingLong((File f) -> size(f)).reversed().thenComparing(order);
-            Comparator<File> folders = Comparator.comparing(f -> !isDir(f));
-            files.sort(folders.thenComparing(order));
-            adapter.notifyDataSetChanged();
-            updateBar();
+                    if (!hidden) result.removeIf(item -> item.getName().startsWith("."));
+                    Map<File, Arc.Item> metadata = archiveItems;
+                    Comparator<File> order = Comparator.comparing(File::getName, String.CASE_INSENSITIVE_ORDER);
+                    if (sort == 1) order = Comparator.comparingLong((File item) -> metadata.containsKey(item) ? metadata.get(item).time : item.lastModified()).reversed().thenComparing(order);
+                    if (sort == 2) order = Comparator.comparingLong((File item) -> metadata.containsKey(item) ? metadata.get(item).size : item.length()).reversed().thenComparing(order);
+                    result.sort(Comparator.comparing((File item) -> {
+                        Arc.Item meta = metadata.get(item);
+                        boolean directory = privileged ? foundRootDirs.contains(item) : meta != null ? meta.dir : item.isDirectory();
+                        return !directory;
+                    }).thenComparing(order));
+                } catch (IOException e) { error = e.getMessage(); }
+                final String failure = error;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || token != loadToken || !target.equals(dir)) return;
+                    files.clear();
+                    files.addAll(result);
+                    virtual.putAll(archiveItems);
+                    rootDirs.addAll(foundRootDirs);
+                    adapter.notifyDataSetChanged();
+                    updateBar();
+                    list.setAlpha(0f);
+                    list.animate().alpha(1f).setDuration(140)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator());
+                    if (failure != null) toast(failure);
+                });
+            });
         }
     }
 
@@ -1384,6 +1419,12 @@ public class MainActivity extends AppCompatActivity {
                 this, null, com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
         int own = getResources().getIdentifier(drawable, "drawable", getPackageName());
         button.setIconResource(own != 0 ? own : fallback);
+        button.setIconSize(dp(24));
+        button.setIconPadding(0);
+        button.setGravity(Gravity.CENTER);
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setPadding(0, 0, 0, 0);
         button.setContentDescription(label);
         button.setOnClickListener(v -> {
             try {
