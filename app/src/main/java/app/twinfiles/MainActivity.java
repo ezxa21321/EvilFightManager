@@ -159,8 +159,8 @@ public class MainActivity extends AppCompatActivity {
                             result.add(item);
                         }
                     } else if (privileged) {
-                        String out = su("cd " + q(target) + " && for f in * .[!.]* ..?*; do [ -e \\"$f\\" ] || continue; "
-                                + "if [ -d \\"$f\\" ]; then echo \\"d$f\\"; else echo \\"f$f\\"; fi; done");
+                        String out = su("cd " + q(target) + " && for f in * .[!.]* ..?*; do [ -e \"$f\" ] || continue; "
+                                + "if [ -d \"$f\" ]; then echo \"d$f\"; else echo \"f$f\"; fi; done");
                         for (String line : out.split("\\n")) {
                             if (line.length() < 2) continue;
                             File item = new File(target, line.substring(1));
