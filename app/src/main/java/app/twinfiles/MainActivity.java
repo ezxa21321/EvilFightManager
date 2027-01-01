@@ -1406,20 +1406,21 @@ public class MainActivity extends AppCompatActivity {
         role.setAlpha(0.7f);
         box.addView(role);
         LinearLayout links = new LinearLayout(this);
+        links.setOrientation(LinearLayout.HORIZONTAL);
+        links.setGravity(Gravity.CENTER);
         links.setPadding(0, dp(16), 0, 0);
-        links.addView(linkButton("ic_github", R.drawable.ic_code, "GitHub", "https://github.com/ezxa21321"));
-        links.addView(linkButton("ic_telegram", R.drawable.ic_telegram, "Telegram", "https://t.me/theftfelt"));
-        box.addView(links, new LinearLayout.LayoutParams(-2, -2));
+        links.addView(linkButton(R.drawable.ic_github, "GitHub", "https://github.com/ezxa21321"));
+        links.addView(linkButton(R.drawable.ic_telegram, "Telegram", "https://t.me/theftfelt"));
+        box.addView(links, new LinearLayout.LayoutParams(-1, -2));
         new MaterialAlertDialogBuilder(this).setTitle("Special thanks").setView(box)
                 .setPositiveButton("Close", null).show();
     }
 
-    /** Round icon button that opens a link. A drawable with the given name replaces the plain icon. */
-    private View linkButton(String drawable, int fallback, String label, String url) {
+    /** Centered round icon button that opens a link. */
+    private View linkButton(int drawable, String label, String url) {
         com.google.android.material.button.MaterialButton button = new com.google.android.material.button.MaterialButton(
                 this, null, com.google.android.material.R.attr.materialIconButtonFilledTonalStyle);
-        int own = getResources().getIdentifier(drawable, "drawable", getPackageName());
-        button.setIconResource(own != 0 ? own : fallback);
+        button.setIconResource(drawable);
         button.setIconSize(dp(24));
         button.setIconPadding(0);
         button.setGravity(Gravity.CENTER);
