@@ -8,7 +8,6 @@
   <strong>A dual-pane file manager for Android with built-in tools for archives, code, apps and media.</strong>
 </p>
 
-
 EvilFight Manager is designed to make everyday file operations quicker. Browse two folders side by side, move files between them, work with archives as if they were folders, and use built-in tools without constantly switching between apps.
 
 ## Screenshots
@@ -150,8 +149,8 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/ezxa21321/mt-manager.git
-   cd mt-manager
+   git clone https://github.com/ezxa21321/EvilFightManager.git
+   cd EvilFightManager
    ```
 2. Open the project in Android Studio, or build it with the Gradle wrapper:
    ```bash
@@ -168,5 +167,5 @@ The compact player keeps playback controls accessible while browsing. Expand it 
 
 ## Project
 
-- Repository: [ezxa21321/mt-manager](https://github.com/ezxa21321/mt-manager)
+- Repository: [ezxa21321/EvilFightManager](https://github.com/ezxa21321/EvilFightManager)
 - Current version: **1.4**
