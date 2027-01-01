@@ -198,6 +198,7 @@ public class MainActivity extends AppCompatActivity {
                     files.clear();
                     files.addAll(result);
                     virtual.putAll(archiveItems);
+                    rootDirs.clear();
                     rootDirs.addAll(foundRootDirs);
                     adapter.notifyDataSetChanged();
                     updateBar();
