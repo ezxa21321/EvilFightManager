@@ -1372,7 +1372,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout links = new LinearLayout(this);
         links.setPadding(0, dp(16), 0, 0);
         links.addView(linkButton("ic_github", R.drawable.ic_code, "GitHub", "https://github.com/ezxa21321"));
-        links.addView(linkButton("ic_telegram", R.drawable.ic_send, "Telegram", "https://t.me/theftfelt"));
+        links.addView(linkButton("ic_telegram", R.drawable.ic_telegram, "Telegram", "https://t.me/theftfelt"));
         box.addView(links, new LinearLayout.LayoutParams(-2, -2));
         new MaterialAlertDialogBuilder(this).setTitle("Special thanks").setView(box)
                 .setPositiveButton("Close", null).show();
